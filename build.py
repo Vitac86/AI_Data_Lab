@@ -362,6 +362,7 @@ chat_steps = re.split(
     r"<h3>\d+\. [^<]+</h3>", mdfiles["CHAT.md"].split("<h2>Итоговый проект</h2>")[0]
 )[1:]
 assert len(chat_steps) == 12
+assert mdfiles["CHAT.md"].count("<h2>") == 5
 body = (web / "index.tpl").read_text(encoding="utf-8")
 data = dict(
     ch=C,
@@ -382,6 +383,8 @@ script = (
         (web / name).read_text(encoding="utf-8")
         for name in (
             "ui.js",
+            "navigation.js",
+            "guide.js",
             "widgets.js",
             "academic.js",
             "matrix.js",
@@ -393,7 +396,7 @@ script = (
 )
 styles = "\n".join(
     (web / name).read_text(encoding="utf-8")
-    for name in ("style.css", "matrix.css", "intro.css")
+    for name in ("style.css", "matrix.css", "intro.css", "navigation.css")
 )
 page = (
     body.replace("@CSS@", fonts() + styles)

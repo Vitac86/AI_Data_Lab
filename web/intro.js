@@ -60,9 +60,10 @@ function introAnswer(i,j,k){
   if(j===-1)state.intro.answers[i]=[-1,-1]
   else state.intro.answers[i][j]=k
   save()
-  $('#introCheck').innerHTML=introQuiz(i)
+  sidebar();$('#introCheck').innerHTML=introQuiz(i)
   $('.miniSteps').outerHTML=introNav(i)
   if(j>=0)$('#ic'+j+k).focus({preventScroll:true})
+  else $('#introCheck .copy').focus({preventScroll:true})
 }
 const ruNum=(v,n=2)=>Number(v.toFixed(n)).toLocaleString('ru-RU')
 const playBox=(id,label,title,html)=>`<section id="${id}" class="sheet tryIt"><div class="kicker">${label}</div><h3>${title}</h3>${html}</section>`

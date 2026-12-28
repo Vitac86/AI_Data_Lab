@@ -7,7 +7,7 @@
 <style>@CSS@</style></head>
 <body><a id="skip" href="#content" onclick="event.preventDefault();document.querySelector('main').focus()">К содержанию</a>
 <div id="veil" onclick="closeNav()"></div>
-<aside id="side"></aside>
+<aside id="side" aria-label="Меню учебника"></aside>
 <div id="layout"><header id="bar"></header><main id="content" tabindex="-1"></main></div>
 <dialog id="modal"></dialog><div id="toast" role="status"></div><input hidden type="file" id="importer" accept=".json,application/json">
 <noscript>Для интерактивного учебника включите JavaScript или откройте главы в папке library полного архива.</noscript>

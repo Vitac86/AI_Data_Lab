@@ -71,5 +71,5 @@ function taskReport(n){
 }
 function outline(c){
  let headings=[...c.theory.matchAll(/<h2>(.*?)<\/h2>/gs)].map(m=>plain(m[1]))
- return `<details class="contents"><summary>План лекции · ${headings.length}</summary>${headings.map((t,i)=>`<button onclick="$$('main article h2')[${i}].scrollIntoView()">${i+1}. ${esc(t)}</button>`).join('')}</details>`
+ return `<details class="contents"><summary>Цели и план лекции</summary><div class="goals"><b>Цели главы</b><ul>${c.goals.map(t=>'<li>'+esc(t)+'</li>').join('')}</ul></div>${headings.map((t,i)=>`<button onclick="let el=$$('main article h2')[${i}];el.tabIndex=-1;el.focus({preventScroll:true});el.scrollIntoView()">${i+1}. ${esc(t)}</button>`).join('')}</details>`
 }

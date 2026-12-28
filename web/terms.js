@@ -7,7 +7,7 @@ const termPattern=new RegExp(String.raw`(?<![\p{L}\p{N}_])(?:`+
   [...termIndex.keys()].sort((a,b)=>b.length-a.length).map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+
   String.raw`)(?![\p{L}\p{N}_])`,'giu')
 function termPanel(short=false){
-  return `<div class="termHelp"><span>${short?'':'<a href="#intro/1">Введение в ИИ с нуля</a> · '}<span class="termHint">Нажмите на слово с пунктирным подчёркиванием, чтобы открыть пояснение.</span></span><label class="step"><input type="checkbox" ${state.tips?'checked':''} onchange="toggleTerms(this.checked)">Подсказки</label></div>`
+  return `<div class="termHelp"><span>${short?'':'<a href="#intro/1">Введение в ИИ с нуля</a> · '}<span class="termHint">Нажмите на термин с пунктиром, чтобы увидеть пояснение.</span></span><label class="step"><input type="checkbox" ${state.tips?'checked':''} onchange="toggleTerms(this.checked)">Подсказки</label></div>`
 }
 function toggleTerms(on){
   state.tips=on;save()
@@ -34,11 +34,11 @@ function showTerm(i){
     ${same?'':`<p><a href="#${destination}" onclick="$('#modal').close()">${esc(linkLabel)} →</a></p>`}
     <button class="btn alt" onclick="$('#modal').close()">Вернуться к тексту</button></div>`)
 }
-function annotateTerms(){
+function annotateTerms(scopes){
   $$('.termHint').forEach(el=>el.hidden=!state.tips)
   if(!state.tips)return
-  const targets=mode==='intro'?['.learnText']:cur&&tab==='read'?['main article.prose','main article.prose + details .prose']:
-    cur&&tab==='lab'?['main article.prose','main details .prose']:mode==='chat'?['main article.prose']:[]
+  const targets=scopes?scopes:mode==='intro'?['.learnText']:cur&&tab==='read'?['main article.prose','main article.prose + details .prose']:
+    cur&&tab==='lab'?['main article.prose','main details .prose']:mode==='chat'?['main article .prose']:[]
   for(const scope of targets){
     const used=new Set()
     for(const root of $$(scope)){
@@ -71,12 +71,6 @@ function annotateTerms(){
     }
   }
 }
-function chat(){
-  return `<div class="read"><div class="kicker">Маршрут без платного API</div>
-  <div class="ctas">${download()}<a class="btn" href="#intro/1">Введение в ИИ ${I('arrow')}</a></div>
-  ${termPanel(true)}<article class="prose chatText">${data.md['CHAT.md']}</article>
-  <div class="end"><a href="#setup">Подготовка</a><a href="#c1" class="btn">К главе 1 ${I('arrow')}</a></div></div>`
-}
 function chatHelp(n){
-  return `<details class="chatHelp"><summary>Через ChatGPT без платного API</summary><div class="prose">${data.chatSteps[n-1]}<p class="small"><a href="#chat">Все 12 глав и итоговый проект →</a></p></div></details>`
+  return `<details class="chatHelp"><summary>Через ChatGPT без платного API</summary><div class="prose">${data.chatSteps[n-1]}<p class="small"><a href="#chat/${n}">Инструкции ко всем главам и проекту →</a></p></div></details>`
 }

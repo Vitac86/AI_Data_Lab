@@ -30,6 +30,119 @@ with sync_playwright() as pw:
     def test(s):
         assert page.evaluate(s), s
 
+    # Fresh start, navigating across sections with no progress.
+    test("$$('#side .ch').every(a=>a.hidden||!a.offsetWidth)")
+    test(
+        "$$('#side [aria-current=page]').length===1 && $('#side a[href=\"#home\"][aria-current]')!==null"
+    )
+    page.locator(".unitToggle").nth(2).click()
+    test("$$('#side .ch').filter(a=>a.offsetWidth).length===3 && !$('#unit2').hidden")
+    page.locator(".unitToggle").first.click()
+    test("$('#unit2').hidden && !$('#unit0').hidden")
+    page.locator("#unit0 a").first.click()
+    page.wait_for_selector(".chapterTabs")
+    test("state.study==='c1/read' && nextStudy()==='c1/read'")
+    page.locator(".end .btn").click()
+    page.wait_for_selector("#facts")
+    test("state.items[1].read && !state.items[1].lab && stepCount()===1")
+    page.locator(".end .btn").click()
+    page.wait_for_selector("#quiz")
+    test("state.items[1].lab && !done(1) && stepCount()===2")
+    page.locator("#burger").click()
+    test("$('#side').inert && state.reading && $('#layout').offsetWidth===innerWidth")
+    page.reload()
+    page.wait_for_selector("#quiz")
+    test("$('#side').inert && state.reading")
+    page.locator("#burger").click()
+    test("!$('#side').inert && !state.reading")
+    go("c3/lab")
+    page.locator(".chatHelp summary").click()
+    page.locator("#jsonDemo").fill("Сохранить при чтении справки")
+    page.locator("#jsonDemo").evaluate("e=>e.scrollIntoView({block:'center'})")
+    y = page.evaluate("window.scrollY")
+    page.locator("#side a[href='#chat']").click()
+    page.wait_for_selector(".guide")
+    test("state.study==='c3/lab' && $('#side [aria-current=page]').hash==='#chat'")
+    page.locator(".guideRag button").first.click()
+    page.wait_for_selector("dialog[open] .work")
+    test("contextOut.includes('pickup.md#1') && $$('#retrieved .rhit').length===1")
+    page.locator("dialog .work .tools button").nth(1).click()
+    test("contextOut.includes('repair.txt#1') && $('#query').value.includes('E-17')")
+    page.keyboard.press("Escape")
+    test("state.study==='c3/lab' && !$('#modal').open")
+    page.locator(".guideRag button").last.click()
+    test(
+        "$('#ollamaHelp details').open && $('#ollamaHelp').innerText.includes('qwen2.5:3b')"
+    )
+    page.locator("#ollamaHelp .btn").click()
+    page.wait_for_selector("dialog[open]")
+    test("$('#dialogTitle').textContent==='rag/README.md'")
+    page.keyboard.press("Escape")
+    page.locator(".ctas .continue").click()
+    page.wait_for_selector("#jsonDemo")
+    assert page.locator("#jsonDemo").input_value() == "Сохранить при чтении справки"
+    test("$('.chatHelp').open")
+    assert abs(page.evaluate("window.scrollY") - y) < 3
+    page.locator(".chatHelp a[href='#chat/3']").click()
+    page.wait_for_selector("#guideChapter")
+    for n in range(1, 14):
+        page.locator("#guideChapter").select_option(str(n))
+        expected = "#project" if n == 13 else f"#c{n}/lab"
+        assert page.locator("#guideLab").get_attribute("href") == expected
+        test("$('#guideBody').innerText.trim().length>80")
+    go("c9/refs")
+    go("c4/files")
+    go("setup/plan")
+    test("nextStudy()==='c3/lab' && state.last===3")
+    go("intro/4")
+    go("chat")
+    test("$('.ctas .continue').hash==='#intro/4'")
+    go("c5/task")
+    page.locator("#proof").fill("Ход решения")
+    go("home")
+    test("$('.hero .continue').hash==='#c5/task'")
+    go("notes")
+    test("$('#noteSelect').value==='5' && $$('.desk textarea').length===1")
+    page.locator("#noteSlot textarea").fill("Первая заметка")
+    page.locator("#noteSelect").select_option("0")
+    page.locator("#noteSlot textarea").fill("Проект")
+    page.locator("#noteSelect").select_option("5")
+    test(
+        "$('#noteSlot textarea').value==='Первая заметка' && state.items[0].note==='Проект'"
+    )
+    # Drawer, keyboard boundaries, return focus and orientation changes.
+    page.set_viewport_size(dict(width=390, height=807))
+    go("c8/lab")
+    test("$('#side').inert && !$('#layout').inert")
+    page.locator("#burger").click()
+    test(
+        "!$('#side').inert && $('#layout').inert && document.activeElement.matches('#side .mobile')"
+    )
+    page.locator(".sidefoot a").focus()
+    page.keyboard.press("Tab")
+    test("document.activeElement.matches('#side a.brand')")
+    page.keyboard.press("Shift+Tab")
+    test("document.activeElement.matches('.sidefoot a')")
+    page.keyboard.press("Escape")
+    test(
+        "$('#side').inert && document.activeElement.id==='burger' && !$('#layout').inert"
+    )
+    page.locator("#burger").click()
+    page.locator(".unitToggle").last.click()
+    page.locator("#unit3 a").last.click()
+    page.wait_for_selector('#layout:not([inert]) .chapterTabs[aria-label="Глава 12"]')
+    page.locator("#burger").click()
+    page.set_viewport_size(dict(width=1366, height=768))
+    page.wait_for_selector("#side:not([inert]) + #layout:not([inert])")
+    for i in range(1, 13):
+        go(f"c{i}")
+        test("$('#side nav').scrollHeight<=$('#side nav').clientHeight+1")
+    page.set_viewport_size(dict(width=1380, height=920))
+    go("home")
+    page.evaluate(
+        "state=fresh();save();readingPlaces.clear();workDrafts.clear();route()"
+    )
+
     page.locator(".hero a.btn").click()
     page.wait_for_selector("#tryWeight")
     test("mode==='intro' && introCount()===0 && pct()===0")
@@ -71,7 +184,7 @@ with sync_playwright() as pw:
     page.wait_for_selector("#introCheck")
     test("introCount()===6 && pct()===0")
     page.locator(".end .btn").click()
-    page.wait_for_selector(".goals")
+    page.wait_for_selector(".chapterTabs")
     for term, unit in [("Авторегрессионная модель", 6), ("Трансформер", 5)]:
         page.locator(f'article [data-term^="{term}"]').first.click()
         page.wait_for_selector("dialog[open] .dictionaryCard")
@@ -98,7 +211,7 @@ with sync_playwright() as pw:
     page.wait_for_selector("#quiz")
     page.locator("#q0a0").click()
     page.evaluate("active.quiz.forEach((q,i)=>answer(i,q.correct))")
-    test("done(1) && total()===1")
+    test("done(1) && total()===1 && nextStudy()==='c1/task'")
     page.reload()
     page.wait_for_selector("#quiz")
     test("done(1) && state.items[1].note.includes('<script>')")
@@ -115,12 +228,10 @@ with sync_playwright() as pw:
     # Wait until the search result has rendered before simulating the next route.
     hit = page.locator("#hits a").first
     target = hit.get_attribute("href")
-    page.evaluate(
-        "window.addEventListener('hashchange',()=>window.searchComplete=true,{once:true})"
-    )
     hit.click()
-    page.wait_for_function(
-        "h => window.searchComplete && location.hash === h", arg=target
+    page.wait_for_url(url + target)
+    page.wait_for_selector(
+        "main .chapterTabs, main .guide, main #refs, main #introCheck"
     )
     go("c3/lab")
     page.locator("#jsonDemo").fill(
@@ -189,7 +300,7 @@ with sync_playwright() as pw:
     page.evaluate("state=fresh();save();route()")
     page.on("dialog", lambda d: d.accept())
     old = json.loads(Path("build/progress.json").read_text(encoding="utf-8"))
-    del old["intro"], old["tips"]
+    del old["intro"], old["tips"], old["study"], old["reading"]
     page.locator("#importer").set_input_files(
         {
             "name": "progress-1.1.json",
@@ -197,12 +308,12 @@ with sync_playwright() as pw:
             "buffer": json.dumps(old).encode("utf-8"),
         }
     )
-    page.wait_for_function("done(1)")
+    page.get_by_text("Завершено 1 из 12 глав", exact=True).wait_for()
     test(
         "introCount()===0 && state.tips && taskDone(1) && state.items[1].note.includes('<script>')"
     )
     page.locator("#importer").set_input_files("build/progress.json")
-    page.wait_for_function("done(1) && introCount()===6")
+    page.get_by_text("Введение в ИИ · 6/6", exact=True).wait_for()
     test("introCount()===6 && state.tips")
     test("taskDone(1)&&state.tasks[0].first.values[1]==='410'")
     with page.expect_download() as e:
@@ -246,6 +357,9 @@ with sync_playwright() as pw:
             "home",
             "setup",
             "chat",
+            "chat/9",
+            "chat/ollama",
+            "setup/plan",
             *[f"intro/{i}" for i in range(1, 7)],
             "books",
             "books/external",
@@ -258,6 +372,10 @@ with sync_playwright() as pw:
             for tab in ["read", "lab", "refs", "quiz", "task", "files"]
         ]:
             go(section)
+            test("$$('#side [aria-current=page]').length===1")
+            test(
+                "$$('.tabs a').every(e=>e.getBoundingClientRect().right<=innerWidth+1&&e.getBoundingClientRect().left>=0)"
+            )
             if section.endswith("/read"):
                 test("!!$('main article .termWord')")
                 test(
