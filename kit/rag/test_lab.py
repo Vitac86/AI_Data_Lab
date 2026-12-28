@@ -25,11 +25,11 @@ class TestServer(BaseHTTPRequestHandler):
         self.server.requests.append((self.path, item))
         if self.path == "/api/embed":
             # Имитация двух признаков. Это не языковая модель.
-            vectors = [[3, 0] if "принимает возражения" in text else [0, 4] for text in item["input"]]
+            vectors = [[3, 0] if "ждать синхронизацию" in text else [0, 4] for text in item["input"]]
             response = {"embeddings": vectors}
         elif self.path == "/api/generate":
-            response = {"done": True, "response": json.dumps({"answer": "Семь календарных дней.",
-                        "evidence": [{"ref": "reports.md#1", "quote": "7 календарных дней"}]})}
+            response = {"done": True, "response": json.dumps({"answer": "Пятнадцать минут.",
+                        "evidence": [{"ref": "sync.md#1", "quote": "15 минут"}]})}
         else:
             self.send_error(404)
             return
@@ -49,16 +49,16 @@ class Checks(unittest.TestCase):
 
     def test_examples(self):
         self.assertEqual(len(self.parts), 19)
-        self.assertEqual(self.hits[0][1].ref, "reports.md#1")
-        self.assertEqual(self.bm.retrieve("Какова доходность индекса «Альфа» за квартал?"), [])
+        self.assertEqual(self.hits[0][1].ref, "sync.md#1")
+        self.assertEqual(self.bm.retrieve("Каков тариф брокера?"), [])
         self.assertEqual(self.bm.retrieve("Ошибка E-17")[0][1].ref, "trading.txt#1")
         self.assertEqual(self.bm.retrieve(lab.EXAMPLE, floor=50), [])
 
     def test_archive(self):
         full = lab.Search(lab.paragraphs(lab.HERE / "docs", archive=True))
         old, current = full.retrieve(lab.EXAMPLE, k=2)
-        self.assertEqual((old[1].ref, current[1].ref), ("_archive/reports_old.md#1", "reports.md#1"))
-        self.assertEqual((round(old[0], 5), round(current[0], 5)), (11.88799, 8.73357))
+        self.assertEqual((old[1].ref, current[1].ref), ("_archive/sync_old.md#1", "sync.md#1"))
+        self.assertEqual((round(old[0], 5), round(current[0], 5)), (14.50729, 11.55554))
 
     def test_aggregation(self):
         cases = json.loads((lab.HERE / "cases.json").read_text(encoding="utf-8"))
@@ -66,14 +66,17 @@ class Checks(unittest.TestCase):
         by_id = {c["id"]: c for c in cases}
         self.assertEqual(by_id["A1"]["q"], lab.EXAMPLE)
         self.assertEqual(self.bm.retrieve(by_id["A10"]["q"]), [])
-        self.assertEqual(self.bm.retrieve("Когда выплатят первый купон?")[0][1].ref, "bonds.md#2")
+        self.assertEqual(self.bm.retrieve("Разрешает ли роль «Обзор» подачу заявок для акций?")[0][1].ref, "roles.md#1")
         self.assertEqual([c["id"] for c in cases if not c["gold"] and self.bm.retrieve(c["q"], floor=4)], ["N3"])
+        self.assertEqual([p.ref for _, p in self.bm.retrieve(by_id["A9"]["q"], k=2)],
+                         ["ticket.md#1", "roles.md#1"])
+        self.assertEqual(self.bm.retrieve(by_id["N2"]["q"])[0][1].ref, "feedback.md#1")
         with contextlib.redirect_stdout(io.StringIO()) as log:
             lab.evaluate(self.bm, cases, 3, 0)
-        self.assertIn("Recall@3 = 0.800   MRR@3 = 0.750   Лишняя выдача = 3/4", log.getvalue())
+        self.assertIn("Recall@3 = 0.900   MRR@3 = 0.850   Лишняя выдача = 3/4", log.getvalue())
         with contextlib.redirect_stdout(io.StringIO()) as log:
             lab.evaluate(self.bm, cases, 3, 4)
-        self.assertIn("Recall@3 = 0.600   MRR@3 = 0.600   Лишняя выдача = 1/4", log.getvalue())
+        self.assertIn("Recall@3 = 0.800   MRR@3 = 0.800   Лишняя выдача = 1/4", log.getvalue())
 
     def test_own_documents(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -86,12 +89,12 @@ class Checks(unittest.TestCase):
     def test_refusal(self):
         self.assertEqual(lab.generate("Вопрос", [], "qwen2.5:3b"), "Недостаточно данных")
         with self.assertRaises(ValueError):
-            lab.checked({"answer": "7", "evidence": []}, self.hits)
+            lab.checked({"answer": "15", "evidence": []}, self.hits)
         self.assertEqual(lab.checked({"answer": "Недостаточно данных", "evidence": []}, self.hits),
                          "Недостаточно данных")
-        for ref, quote in [("reports.md#1", "14 календарных дней"), ("x", "7 календарных дней")]:
+        for ref, quote in [("sync.md#1", "30 минут"), ("x", "15 минут")]:
             with self.assertRaises(ValueError):
-                lab.checked({"answer":"7","evidence":[{"ref":ref,"quote":quote}]}, self.hits)
+                lab.checked({"answer":"15","evidence":[{"ref":ref,"quote":quote}]}, self.hits)
 
     def test_fragment_boundaries(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -105,9 +108,9 @@ class Checks(unittest.TestCase):
                 lab.paragraphs(path)
 
     def test_custom_cases(self):
-        base = dict(id="x", q=lab.EXAMPLE, gold=["reports.md#1"])
-        for candidates in ([], [base, base], [dict(base, gold=["reports.md#10"])],
-                           [dict(base, q="  ")], [dict(base, gold=["reports.md#1"]*2)]):
+        base = dict(id="x", q=lab.EXAMPLE, gold=["sync.md#1"])
+        for candidates in ([], [base, base], [dict(base, gold=["sync.md#10"])],
+                           [dict(base, q="  ")], [dict(base, gold=["sync.md#1"]*2)]):
             with self.assertRaises(ValueError):
                 lab.validate_cases(candidates, self.parts)
         with contextlib.redirect_stdout(io.StringIO()) as log:
@@ -118,12 +121,12 @@ class Checks(unittest.TestCase):
         self.assertIn("Recall@3 = н/д", log.getvalue())
 
     def test_bm25_by_hand(self):
-        index = [i for i, p in enumerate(self.parts) if p.ref == "reports.md#1"][0]
-        self.assertEqual(self.bm.bm.counts[index].total(), 22)
-        self.assertEqual(self.bm.bm.avg, 306 / 19)
-        self.assertAlmostEqual(self.hits[0][0], 10.376051239085431)
+        index = [i for i, p in enumerate(self.parts) if p.ref == "sync.md#1"][0]
+        self.assertEqual(self.bm.bm.counts[index].total(), 23)
+        self.assertEqual(self.bm.bm.avg, 280 / 19)
+        self.assertAlmostEqual(self.hits[0][0], 13.917727253298171)
         terms = list(self.bm.bm.contributions(lab.EXAMPLE, index))
-        self.assertEqual(dict((t, (tf, df)) for t, tf, df, _, _ in terms)["отчету"], (1, 1))
+        self.assertEqual(dict((t, (tf, df)) for t, tf, df, _, _ in terms)["минут"], (1, 1))
         self.assertAlmostEqual(sum(row[-1] for row in terms), self.hits[0][0])
 
     def test_incomplete_retrieval(self):
@@ -131,19 +134,19 @@ class Checks(unittest.TestCase):
         snapshots = [json.loads(p.removeprefix(lab.SYSTEM)) for p in prompts]
         self.assertEqual(len({s["question"] for s in snapshots}), 1)
         self.assertEqual([[p["ref"] for p in s["passages"]] for s in snapshots],
-                         [[], ["bonds.md#2"], ["bonds.md#2","bonds.md#1"]])
+                         [[], ["ticket.md#1"], ["ticket.md#1","roles.md#1"]])
         self.assertTrue(all(set(s) == {"question", "passages"} for s in snapshots))
         self.assertTrue(all(set(p) == {"ref", "title", "body"} for s in snapshots for p in s["passages"]))
         cases = lab.decode_json((lab.HERE / "cases.json").read_text(encoding="utf-8"))
         with contextlib.redirect_stdout(io.StringIO()) as log:
             lab.evaluate(self.bm, cases, 1, 0)
-        self.assertIn("Recall@1 = 0.650", log.getvalue())
-        self.assertIn("Полное покрытие оснований = 0.600", log.getvalue())
+        self.assertIn("Recall@1 = 0.750", log.getvalue())
+        self.assertIn("Полное покрытие оснований = 0.700", log.getvalue())
 
     def test_schema_not_meaning(self):
         # Цитата настоящая, единица времени в выводе неверна. Это задача смысловой проверки.
-        bad = {"answer":"7 рабочих дней", "evidence":[{"ref":"reports.md#1", "quote":"7 календарных дней"}]}
-        self.assertIn("7 рабочих дней", lab.checked(bad, self.hits))
+        bad = {"answer":"15 часов", "evidence":[{"ref":"sync.md#1", "quote":"15 минут"}]}
+        self.assertIn("15 часов", lab.checked(bad, self.hits))
         for text in ['{"answer": "неверно", "answer": "верно"}', '{"x": [NaN]}']:
             with self.assertRaises(ValueError):
                 lab.decode_json(text)
@@ -171,8 +174,8 @@ class Checks(unittest.TestCase):
                 for mode in ("vector", "hybrid"):
                     search = lab.Search(self.parts, mode)
                     hits = search.retrieve(lab.EXAMPLE)
-                    self.assertEqual(hits[0][1].ref, "reports.md#1")
-                    self.assertIn("Семь календарных дней", lab.generate(lab.EXAMPLE, hits, "qwen2.5:3b"))
+                    self.assertEqual(hits[0][1].ref, "sync.md#1")
+                    self.assertIn("Пятнадцать минут", lab.generate(lab.EXAMPLE, hits, "qwen2.5:3b"))
                 self.assertEqual(len(http.requests), 10)
                 self.assertIs(http.requests[0][1]["truncate"], False)
                 endpoint, item = http.requests[-1]

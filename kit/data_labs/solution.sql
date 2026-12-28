@@ -1,17 +1,23 @@
-WITH charges_by_account AS (
-    SELECT account_id, SUM(amount) AS charged
-    FROM charges GROUP BY account_id
-), rebates_by_account AS (
-    SELECT account_id, SUM(amount) AS rebated
-    FROM rebates GROUP BY account_id
-), per_account AS (
-    SELECT a.id, COALESCE(c.charged, 0) AS charged, COALESCE(r.rebated, 0) AS rebated
-    FROM accounts AS a
-    LEFT JOIN charges_by_account AS c ON a.id = c.account_id
-    LEFT JOIN rebates_by_account AS r ON a.id = r.account_id
-    WHERE a.status = 'active'
+WITH latest AS (
+    SELECT order_id, MAX(step) AS step
+    FROM events
+    GROUP BY order_id
+), debits AS (
+    SELECT order_id, SUM(amount) AS total
+    FROM entries
+    WHERE kind = 'withdrawal' AND status = 'posted'
+    GROUP BY order_id
+), per_order AS (
+    SELECT o.id, o.external_id, o.amount AS requested,
+           COALESCE(d.total, 0) AS debited, e.state
+    FROM orders o
+    JOIN latest l ON l.order_id = o.id
+    JOIN events e ON e.order_id = l.order_id AND e.step = l.step
+    LEFT JOIN debits d ON d.order_id = o.id
+    WHERE e.state <> 'cancelled'
 )
-SELECT COUNT(*) AS n_accounts, COALESCE(SUM(charged), 0) AS charged,
-       COALESCE(SUM(rebated), 0) AS rebated,
-       COALESCE(SUM(charged - rebated), 0) AS net
-FROM per_account;
+SELECT COUNT(*) AS n_orders,
+       COALESCE(SUM(requested), 0) AS requested,
+       COALESCE(SUM(debited), 0) AS debited,
+       COALESCE(SUM(requested - debited), 0) AS remaining
+FROM per_order;

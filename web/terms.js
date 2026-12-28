@@ -32,7 +32,7 @@ function openShortcuts(){
     <p>${esc(e.description.slice(e.full.length+2))}</p></div>`).join('')}</section>`:''
   const first=mode==='books'?[]:shortEntries.filter(local).sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id))
   const rest=shortEntries.filter(e=>!first.includes(e)).sort((a,b)=>a.code.localeCompare(b.code,'ru'))
-  pop('Сокращения и обозначения',`<input class="search" id="shortQuery" type="search" autocomplete="off" placeholder="Например, FP или купон" aria-label="Поиск по сокращениям и объяснениям">
+  pop('Сокращения и обозначения',`<input class="search" id="shortQuery" type="search" autocomplete="off" placeholder="Например, FP или роль" aria-label="Поиск по сокращениям и объяснениям">
     <div id="shortItems" tabindex="0" role="region" aria-label="Объяснения">${group(cur?'Глава '+num(cur):'В этом разделе',first)}${group(first.length?'Другие обозначения':'По всему курсу',rest)}</div>
     <p id="noShort" role="status" hidden>Ничего не найдено. Попробуйте часть слова.</p>`)
   $('#shortQuery').addEventListener('keydown',e=>{

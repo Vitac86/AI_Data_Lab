@@ -1,8 +1,10 @@
--- Deliberately suspect query. Find a counterexample before replacing it.
-SELECT COUNT(DISTINCT a.id) AS n_accounts, SUM(c.amount) AS charged,
-       SUM(COALESCE(r.amount, 0)) AS rebated,
-       SUM(c.amount) - SUM(COALESCE(r.amount, 0)) AS net
-FROM accounts AS a
-JOIN charges AS c ON a.id = c.account_id
-LEFT JOIN rebates AS r ON a.id = r.account_id
-WHERE a.status = 'active';
+-- Сомнительный отчёт. Найдите контрпример в журналах.
+SELECT COUNT(DISTINCT o.id) AS n_orders,
+       SUM(o.amount) AS requested,
+       COALESCE(SUM(p.amount), 0) AS debited,
+       SUM(o.amount) - COALESCE(SUM(p.amount), 0) AS remaining
+FROM orders o
+JOIN events e ON e.order_id = o.id
+LEFT JOIN entries p ON p.order_id = o.id
+    AND p.kind = 'withdrawal' AND p.status = 'posted'
+WHERE e.state <> 'cancelled';

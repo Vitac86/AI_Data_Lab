@@ -1,0 +1,48 @@
+{
+  "origin": "SYNTHETIC",
+  "note": "Все строки вымышлены. Отметки времени приведены по московскому времени. MR1 задан в долях единицы. Наборы limits и rclimits независимы.",
+  "date": "2025-04-03",
+  "scenario_price_rub_per_usd": 80,
+  "rclimits": {
+    "0": {
+      "rclimits": {
+        "columns": ["TRADEDATE", "ASSETCODE", "LEVEL", "UPDATETIME", "MR1"],
+        "data": [
+          ["2025-04-03", "USDRUBTOM", "H", "2025-04-03 09:30:00", 0.15],
+          ["2025-04-03", "USDRUBTOM", "M", "2025-04-03 11:30:00", 0.18]
+        ]
+      },
+      "rclimits.cursor": {
+        "columns": ["INDEX", "TOTAL", "PAGESIZE"],
+        "data": [[0, 4, 2]]
+      }
+    },
+    "2": {
+      "rclimits": {
+        "columns": ["assetcode", "level", "mr1", "tradedate", "updatetime"],
+        "data": [
+          ["USDRUBTOM", "H", 0.16, "2025-04-03", "2025-04-03 12:30:00"],
+          ["EURRUBTOM", "H", 0.17, "2025-04-03", "2025-04-03 11:50:00"]
+        ]
+      },
+      "rclimits.cursor": {
+        "columns": ["index", "total", "pagesize"],
+        "data": [[2, 4, 2]]
+      }
+    }
+  },
+  "limits": {
+    "0": {
+      "limits": {
+        "columns": ["TRADEDATE", "ASSETCODE", "UPDATETIME", "MR1", "MR2", "MR3", "LK1", "LK2"],
+        "data": [
+          ["2025-04-03", "USDRUBTOM", "2025-04-03 09:15:00", 0.14, 0.22, 0.32, 1000000, 4000000]
+        ]
+      },
+      "limits.cursor": {
+        "columns": ["INDEX", "TOTAL", "PAGESIZE"],
+        "data": [[0, 1, 2]]
+      }
+    }
+  }
+}

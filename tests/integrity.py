@@ -66,7 +66,7 @@ with zipfile.ZipFile(out / "AI_Data_Lab.zip") as ar:
             codes.add(code)
     assert (
         set(
-            "TP FP FN TN FPR F1 LLM HTTP JSON ID EDA CSV SQL ISS RAG BM25 MRR RRF IDF MCP DAG MAST".split()
+            "TP FP FN TN FPR F1 ЛК QORT QUIK USDRUBF ASSETCODE MR1 НКЦ КПУР КСУР ГО LLM HTTP JSON ID EDA CSV SQL ISS RAG BM25 MRR RRF IDF MCP DAG MAST".split()
         )
         <= codes
     )
@@ -129,11 +129,11 @@ def verify_broker_lab():
     source = C[4]
     assert source["id"] == payload["ch"][4]["id"] == 5
     for target in [source, payload["ch"][4]]:
-        assert "брокерских комиссий" in target["lab"]
-        assert "n_accounts" in target["prompt"]
+        assert "LK-1042" in target["lab"]
+        assert "n_orders" in target["prompt"]
     for path in [
         "data_labs/broker.sql",
-        "data_labs/fees.py",
+        "data_labs/withdrawals.py",
         "data_labs/candidate.sql",
         "data_labs/solution.sql",
     ]:
@@ -142,25 +142,70 @@ def verify_broker_lab():
 
     def run_sql(query):
         (P / "mine.sql").write_text(query, encoding="utf-8")
-        return call("data_labs/fees.py", "--file", "mine.sql").splitlines()[1:]
+        return call("data_labs/withdrawals.py", "--file", "mine.sql").splitlines()[1:]
 
     diagnostic, split = re.findall(r"```sql\n(.*?)\n```", source["lab"], re.S)
     assert run_sql(diagnostic) == [
         "1 | 4 | 2 | 2",
-        "2 | 1 | 1 | 0",
-        "3 | 2 | 2 | 1",
-        "4 | 1 | 1 | 1",
+        "2 | 2 | 2 | 1",
+        "3 | 1 | 1 | 0",
+        "4 | 1 | 1 | 0",
+        "5 | 1 | 1 | 0",
     ]
     assert (
-        run_sql(diagnostic.replace("LEFT JOIN rebates r", split))[2] == "3 | 4 | 2 | 2"
+        run_sql(diagnostic.replace("LEFT JOIN entries p", split))[1] == "2 | 4 | 2 | 2"
     )
     (independent,) = re.findall(r"```sql\n(.*?)\n```", source["answer"], re.S)
-    assert run_sql(independent) == ["4 | 8500 | 1500"]
-    assert "4 | 10900 | 2500 | 8400" in call("data_labs/fees.py")
-    report = call("data_labs/fees.py", "--verify", "--file", "data_labs/solution.sql")
-    assert report.count("[OK]") == 7 and "4 | 8500 | 1500 | 7000" in report
-    print("Broker fees: verified lesson SQL and all seven scenarios.")
+    assert run_sql(independent) == ["4 | 23000 | 10000"]
+    assert "5 | 65000 | 20000 | 45000" in call("data_labs/withdrawals.py")
+    candidate = payload["files"]["data_labs/candidate.sql"]
+    assert run_sql(candidate.replace("LEFT JOIN entries p", split)) == [
+        "5 | 73000 | 20000 | 53000"
+    ]
+    report = call("data_labs/withdrawals.py", "--verify", "--file", "data_labs/solution.sql")
+    assert report.count("[OK]") == 7 and "4 | 23000 | 10000 | 13000" in report
+    print("Withdrawals: verified lesson SQL and all seven scenarios.")
 
+
+def verify_shift():
+    # Cross-check the exercise handoff using the student's archived files.
+    import sqlite3
+    from contextlib import closing
+
+    assert C[2]["prompt"].strip() == call("basics/lab.py", "extract", "A").strip()
+    run = call("basics/cabinet.py")
+    assert re.findall(r"^HTTP (\d+)", run, re.M) == [
+        "422",
+        "422",
+        "422",
+        "200",
+        "200",
+        "200",
+    ]
+    snapshot = json.loads(run.strip().splitlines()[-1].removeprefix("HTTP 200 "))
+    a, b = [json.loads(payload["files"][f"basics/expected_{k}.json"]) for k in "AB"]
+    assert all(
+        snapshot[k] == a[k] for k in ("amount_rub", "request_id", "submitted_on")
+    )
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.executescript(payload["files"]["data_labs/broker.sql"])
+        first, second = [
+            db.execute(
+                "SELECT amount FROM orders WHERE external_id=?", (r["request_id"],)
+            ).fetchone()[0]
+            for r in [a, b]
+        ]
+        assert first == a["amount_rub"] == 10000 and b["amount_rub"] - second == 3500
+    assert "15 %" in call("data_labs/usdrubf.py")
+    assert "16 %" in call("data_labs/usdrubf.py", "--at", "12:30")
+    assert "18 %" in call("data_labs/usdrubf.py", "--level", "M")
+    assert "sync_old.md#1" in call("project/desk.py", "6", "A")
+    assert "sync.md#1" in call("project/desk.py", "6", "B")
+    assert "проведено по выводу 6000" in call("project/desk.py", "4", "B")
+    print("Student archive: verified linked cases, rate selection and retrieval.")
+
+
+verify_shift()
 
 verify_first_lab()
 verify_broker_lab()

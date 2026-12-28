@@ -10,8 +10,8 @@ if sys.version_info < (3, 11):
 print("Python", sys.version, flush=True)
 failed = []
 total = 0
-for path in ("basics/test_lab.py", "data_labs/check.py", "rag/test_lab.py",
-             "agents/test_labs.py", "project/test_compare.py", "project/reference.py"):
+for path in ("basics/test_lab.py", "basics/test_cabinet.py", "data_labs/test_usdrubf.py", "data_labs/check.py", "rag/test_lab.py",
+             "agents/test_labs.py", "project/test_compare.py", "project/test_desk.py", "project/reference.py"):
     result = subprocess.run([sys.executable, "-B", "-X", "utf8", path], cwd=root,
                             encoding="utf-8", capture_output=True)
     log = result.stderr + "\n" + result.stdout

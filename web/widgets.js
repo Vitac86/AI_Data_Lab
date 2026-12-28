@@ -6,14 +6,18 @@ function widget(n){
  switch(n){
  case 1:a=['Сверьте шесть меток по заявке Б-17','Сверьте сообщения о покупке акций. Введите подряд шесть меток. Д — подтверждено, Н — опровергнуто, ? — недостаточно данных. Проверьте цитаты отдельно.',`<div class="line"><input type="text" id="facts" aria-label="Шесть меток" placeholder="Например, ДН????" maxlength="24"><button class="btn" onclick="calculate(1)">Проверить</button></div>`];break;
  case 2:a=['Какова цена пропуска сбоя у брокера?','За день брокер получил 20 сообщений. Модель предложила вызвать инженера пять раз, три вызова были оправданны. Один сбой она пропустила. Измените штраф за пропуск и сравните его с ценой ложной тревоги в один балл.',`<div class="line">${number('tp','TP · верная тревога',3)}${number('fp','FP · ложная тревога',2)}${number('fn','FN · пропуск',1)}</div><br>${rng('Штраф за пропуск',5,1,20)}`];break;
- case 3:a=['Заявка на оценку пакета акций',esc(data.files['basics/valuation_A.txt']),'Проверьте черновик. Затем исправьте его и повторите проверку.<textarea aria-label="Черновик JSON" id="jsonDemo">'+esc(data.files['basics/bad.json'])+'</textarea><button class="btn" onclick="calculate(3)">Проверить JSON</button>'];break;
+ case 3:a=['Сколько клиент поручил вывести через ЛК?',esc(data.files['basics/withdrawal_A.txt']),'Проверьте черновик. Затем исправьте его и повторите проверку.<textarea aria-label="Черновик JSON" id="jsonDemo">'+esc(data.files['basics/bad.json'])+'</textarea><button class="btn" onclick="calculate(3)">Проверить JSON</button>'];break;
  case 4:a=['Как состав поручений влияет на результат?','Задайте обеим командам одинаковую долю стандартных поручений на перевод бумаг. До выравнивания состава за час успели проверить 66% поручений в A и 74% в B.',rng('Доля стандартных поручений, %',50)+'<div id="compare"></div>'];break;
- case 5:a=['Как JOIN меняет сумму комиссий?','На одном счёте каждое списание равно 1 200 ₽, каждый возврат — 300 ₽. Начните со счёта 1. Затем оставьте один возврат и проверьте, как изменится ошибка.',
-   rng('Списания · <b id="chargeCount">2</b>',2,0,6)+rng('Возвраты · <b id="rebateCount">2</b>',2,0,4,'s2')+
-   '<table class="feesTable" aria-label="Сверка комиссий в рублях"><thead><tr><th scope="col">Суммы, ₽</th><th scope="col">Прямой JOIN</th><th scope="col">По журналам</th></tr></thead><tbody id="ledger"></tbody></table>'];break;
- case 6:a=['Два последовательных изменения','Учебный индекс начал со 100 пунктов. Установите равные по модулю рост и падение. Какова разница между сложением процентов и пересчётом базы?',rng('Первое изменение, %',10,-50,50)+rng('Второе изменение, %',-10,-50,50,'s2')];break;
- case 7:case 9:a=[n===7?'Лексический поиск по 19 фрагментам':'Соберите контекст для модели','Поиск BM25 работает локально по документам вымышленного брокера на 20 мая 2026 года. Генератор не подключён. Измените вопрос и k, изучите выдачу и скопируйте собранный контекст в чат.',`<textarea id="query" rows="2" maxlength="300" aria-label="Вопрос для поиска">${esc(cases.find(c=>c.id===(n===7?'A1':'A9')).q)}</textarea><div class="line tools">${['A1','A4','A9','A10','N3'].map(id=>`<button class="copy" data-example="${id}" onclick="$('#query').value=cases.find(x=>x.id==='${id}').q;calculate(${n})">${id}</button>`).join('')}</div>${rng('Сколько абзацев найти · <b id="countK">3</b>',3,1,7)}<div id="retrieved"></div>${copyBtn('contextOut')}<p class="small">Копируется вопрос с найденными фрагментами. Эталонные ответы в запрос не попадают.</p>`];break;
- case 8:a=['Как угол меняет результат?','Поверните вектор вопроса об ошибке E-17 при торговле бумагой. В начальном положении он направлен вдоль (3, 4), под углом около 53°. Сравните близость к трём фрагментам документов брокера. Векторы условные, их длина равна единице.',rng('Угол запроса в градусах',53,0,90)+'<div id="vectors"></div>'];break;
+ case 5:a=['Почему отчёт показывает списание сверх суммы поручения?','По поручению LK-1042 запросили 10 000 ₽. В журнале два статуса, в учёте два списания по 3 000 ₽. Посмотрите, что произойдёт, если добавить ещё один статус без новой проводки.',
+   rng('Записей о статусе · <b id="eventCount">2</b>',2,1,5)+rng('Проведено списаний · <b id="debitCount">2</b>',2,0,3,'s2')+
+   '<table class="labTable" aria-label="Сверка поручения на вывод"><thead><tr><th scope="col">Суммы, ₽</th><th scope="col">Прямой JOIN</th><th scope="col">По записям</th></tr></thead><tbody id="ledger"></tbody></table>'];break;
+ case 6:a=['Какую ставку можно было указать в отчёте?','Проверьте USDRUBF на 3 апреля 2025 года. В учебной выгрузке ищем актив USDRUBTOM и последнее обновление к выбранному моменту. Часы указаны по Москве.',
+   rng('Время отчёта · <b id="riskTime"></b>',6,0,8)+
+   '<label class="toggle"><input id="middleRisk" type="checkbox">Стандартный уровень риска (M) вместо повышенного (H)</label>'+
+   '<label class="toggle"><input id="noRate" type="checkbox">Последняя подходящая ставка отсутствует</label>'+
+   '<table class="labTable" aria-label="Строки из учебной выгрузки"><thead><tr><th scope="col">Время</th><th scope="col">Актив</th><th scope="col">Группа</th><th scope="col">MR1</th></tr></thead><tbody id="rates"></tbody></table><p class="small">MR1 — ставка первого уровня, в файле записана долей единицы. Выбранная строка отмечена галочкой.</p>'];break;
+ case 7:case 9:a=[n===7?'Лексический поиск по 19 фрагментам':'Соберите контекст для модели','Поиск BM25 работает локально по учебным документам о доступе к торгам в QUIK на 20 мая 2026 года. Генератор не подключён. Измените вопрос и k, изучите выдачу и скопируйте собранный контекст в чат.',`<textarea id="query" rows="2" maxlength="300" aria-label="Вопрос для поиска">${esc(cases.find(c=>c.id===(n===7?'A1':'A9')).q)}</textarea><div class="line tools">${['A1','A4','A9','A10','N3'].map(id=>`<button class="copy" data-example="${id}" onclick="$('#query').value=cases.find(x=>x.id==='${id}').q;calculate(${n})">${id}</button>`).join('')}</div>${rng('Сколько абзацев найти · <b id="countK">3</b>',3,1,7)}<div id="retrieved"></div>${copyBtn('contextOut')}<p class="small">Копируется вопрос с найденными фрагментами. Эталонные ответы в запрос не попадают.</p>`];break;
+ case 8:a=['Как угол меняет результат?','Поверните вектор вопроса об ошибке доступа E-17 в QUIK. В начальном положении он направлен вдоль (3, 4), под углом около 53°. Сравните близость к трём фрагментам документов брокера. Векторы условные, их длина равна единице.',rng('Угол запроса в градусах',53,0,90)+'<div id="vectors"></div>'];break;
  case 10:a=['Сравните тарифы учёта портфеля','Найдите минимальную месячную плату за учёт 12 сделок с выгрузкой в таблицу CSV (Comma-Separated Values, поля разделены запятыми). Что изменится при 13 сделках?',rng('Сделок за месяц',12,1,28)+'<label class="toggle"><input id="csvOption" type="checkbox" checked>Нужна выгрузка в CSV</label>'];break;
  case 11:a=['Время и критический путь','Подготовка журнала сделок занимает 2 минуты, сборка отчёта — одну. Сравните последовательное выполнение двух промежуточных ветвей с одновременным.',rng('Расчёт, мин',3,1,9)+rng('Проверка данных, мин',5,1,9,'s2')];break;
  case 12:a=['Когда осторожная версия выгоднее?','В ответах по облигации «Контур-01» у A три ошибки и нет пропусков. У B нет ошибок и два пропуска. Один пропуск стоит единицу. Измените относительную цену ошибки.',rng('Штраф за ошибку, в десятых долях единицы',50,0,100)];break;
@@ -41,22 +45,33 @@ function calculate(n){
  // Временно заменяем каждую строку пустой, чтобы двоеточия внутри неё не попали в подсчёт.
  const shape=raw.replace(/"(?:\\.|[^"\\])*"/g,'""');
  const pairs=(shape.match(/:/g)||[]).length;
- let form=pairs===4&&o&&Object.keys(o).length===4&&Object.keys(o).sort().join()==='contact,event_date,request_id,units'&&/:\s*[1-9]\d*\s*[,}]/.test(shape)&&typeof o.request_id==='string'&&/^K-\d\d$/.test(o.request_id)&&Number.isInteger(o.units)&&o.units>0&&o.units<=50&&(o.contact===null||typeof o.contact==='string'&&o.contact.trim())&&(o.event_date===null||typeof o.event_date==='string'&&/^\d{4}-\d\d-\d\d$/.test(o.event_date)&&!o.event_date.startsWith("0000")&&!isNaN(Date.parse(o.event_date))&&new Date(o.event_date).toISOString().slice(0,10)===o.event_date);
+ let form=pairs===4&&o&&Object.keys(o).length===4&&Object.keys(o).sort().join()==='account_code,amount_rub,request_id,submitted_on'&&/:\s*[1-9]\d*\s*[,}]/.test(shape)&&typeof o.request_id==='string'&&/^LK-\d{4}$/.test(o.request_id)&&Number.isInteger(o.amount_rub)&&o.amount_rub>0&&o.amount_rub<=1000000&&(o.account_code===null||typeof o.account_code==='string'&&o.account_code.trim())&&(o.submitted_on===null||typeof o.submitted_on==='string'&&/^\d{4}-\d\d-\d\d$/.test(o.submitted_on)&&!o.submitted_on.startsWith("0000")&&!isNaN(Date.parse(o.submitted_on))&&new Date(o.submitted_on).toISOString().slice(0,10)===o.submitted_on);
  const errors=Object.keys(v).filter(k=>v[k]!==o?.[k]);
- r=!form?'JSON читается, но нарушена форма заявки. Проверьте повторы ключей, календарную дату и целое число без дробной части по контракту Python.':errors.length?'Форма корректна. Расхождение с заявкой в полях '+errors.join(', ')+'.':'Четыре поля совпали с эталоном. Сверьте значения с первичным текстом.'}catch{r='Неверный синтаксис JSON. Удалите разметку и проверьте кавычки.'}break}
+ r=!form?'JSON читается, но нарушена форма заявки. Проверьте повторы ключей, календарную дату и целое число без дробной части по контракту Python.':errors.length?'Форма корректна. Расхождение с поручением в полях '+errors.join(', ')+'.':'Четыре поля совпали с эталоном. Сверьте значения с первичным текстом.'}catch{r='Неверный синтаксис JSON. Удалите разметку и проверьте кавычки.'}break}
  case 4:$('#compare').innerHTML=bar('Команда A',60+.3*x)+bar('Команда B',50+.3*x,'#bf7b43');r=`При общей доле ${x}% разница A − B составляет 10 процентных пунктов.`;break;
  case 5:{
-   const pairs=x*Math.max(1,y),charged=1200*x,rebated=300*y,net=charged-rebated
-   const joinedCharges=1200*pairs,joinedRebates=rebated*x,joinedNet=joinedCharges-joinedRebates
-   const diff=joinedNet-net
-   $('#chargeCount').textContent=x
-   $('#rebateCount').textContent=y
-   $('#ledger').innerHTML=[['Списания',joinedCharges,charged],['Возвраты',joinedRebates,rebated],['Расходы',joinedNet,net]]
-     .map(([label,joined,actual])=>`<tr><th scope="row">${label}</th><td>${x?f(joined):'—'}</td><td>${f(actual)}</td></tr>`).join('')
-   r=x?`Строк после соединения — ${pairs}. `+(diff?`Расходы ${diff>0?'завышены':'занижены'} на ${Math.abs(diff).toLocaleString('ru-RU',{useGrouping:'always'})} ₽.`:'Расходы совпали. Проверьте также обе суммы по отдельности.'):
-     `Нет списаний. Внутренний JOIN исключил активный счёт из отчёта.${y?' Возврат за прошлый месяц тоже потерян.':''}`
+   const pairs=x*Math.max(1,y),debits=3000*y,joined=debits*x;
+   const requested=10000, inflated=requested*pairs;
+   $('#eventCount').textContent=x;
+   $('#debitCount').textContent=y;
+   $('#ledger').innerHTML=[['Заявлено',inflated,requested],['Списано',joined,debits],['Остаток',inflated-joined,requested-debits]]
+     .map(([label,wrong,actual])=>`<tr><th scope="row">${label}</th><td>${f(wrong)}</td><td>${f(actual)}</td></tr>`).join('');
+   r=`Строк после соединения — ${pairs}. ${pairs===1?'Здесь суммы совпали. Добавьте второй статус.':'Сумма поручения повторяется в каждой строке.'} ${y?`Число повторений каждой проводки — ${x}.`:'При LEFT JOIN поручение осталось даже без списаний.'} Зачисление в банк по этим данным проверить нельзя.`;
    break}
- case 6:r=`${x}% и ${y}%. Путь индекса 100 → ${100+x} → ${f((100+x)*(100+y)/100)}. Итог ${f(x+y+x*y/100)}%, простая сумма ${x+y}%.`;break;
+ case 6:{
+   const fixture=JSON.parse(data.files['data_labs/usdrubf.json']);
+   const cutoff=String(9+Math.floor(x/2)).padStart(2,'0')+(x%2?':30':':00');
+   const group=$('#middleRisk').checked?'M':'H';
+   const rows=Object.values(fixture.rclimits).flatMap(({rclimits:page})=>
+     page.data.map(values=>Object.fromEntries(page.columns.map((name,i)=>[name.toUpperCase(),values[i]]))))
+     .sort((a,b)=>a.UPDATETIME.localeCompare(b.UPDATETIME));
+   const best=rows.filter(row=>row.TRADEDATE===fixture.date&&row.ASSETCODE==='USDRUBTOM'&&row.LEVEL===group&&row.UPDATETIME<=fixture.date+' '+cutoff+':00').at(-1);
+   if(best&&$('#noRate').checked)best.MR1=null;
+   $('#riskTime').textContent=cutoff;
+   $('#rates').innerHTML=rows.map(row=>`<tr${row===best?' class="selected"':''}><td>${row===best?'✓ ':''}${esc(row.UPDATETIME.slice(11,16))}</td><td>${esc(row.ASSETCODE)}</td><td>${esc(row.LEVEL)}</td><td>${row.MR1===null?'—':f(row.MR1)}</td></tr>`).join('');
+   r=!best?'К этому времени для выбранной категории ещё нет подходящей строки.':best.MR1===null?'Недостаточно данных. Прежнюю ставку подставлять нельзя.':
+     `К ${cutoff} для ${group} выбрана строка ${best.UPDATETIME.slice(11,16)}. Ставка ${f(best.MR1*100)} %. При условной цене ${fixture.scenario_price_rub_per_usd} ₽ за доллар получаем ${f(best.MR1*fixture.scenario_price_rub_per_usd*1000)} ₽ на 1 000 долларов. Это сценарная оценка. Для расчёта гарантийного обеспечения нужны дополнительные данные.`;
+   break}
  case 7:case 9:{let q=$('#query').value,items=retrieve(q,x)
  $('#countK').textContent=String(x)
  $$('.work .tools button[data-example]').forEach(button=>{

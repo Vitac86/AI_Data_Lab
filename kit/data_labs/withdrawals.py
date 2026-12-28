@@ -5,35 +5,41 @@ from pathlib import Path
 import sqlite3 as db
 
 HERE = Path(__file__).resolve().parent
-EXPECTED = ("n_accounts", "charged", "rebated", "net")
-# All setup SQL is part of the exercise. Only the single student SELECT goes to execute().
+EXPECTED = ("n_orders", "requested", "debited", "remaining")
+# Every scenario starts with the same complete snapshot. Only reviewed SELECTs follow.
 SCENARIOS = [
-    ("Базовый отчёт", "", (4, 8500, 1500, 7000)),
-    ("Счёт с повторяющимися суммами", """
-        INSERT INTO accounts VALUES (6, 'active');
-        INSERT INTO charges VALUES (61,6,400),(62,6,400);
-        INSERT INTO rebates VALUES (611,6,100),(612,6,100);
-     """, (5, 9300, 1700, 7600)),
-    ("Ни одного возврата", "DELETE FROM rebates;", (4, 8500, 0, 8500)),
-    ("Нет активных счетов", "UPDATE accounts SET status='closed';", (0, 0, 0, 0)),
-    ("Активный счёт без операций",
-     "INSERT INTO accounts VALUES (6, 'active');", (5, 8500, 1500, 7000)),
-    ("Полный возврат двумя операциями", """
-        INSERT INTO accounts VALUES (6, 'active');
-        INSERT INTO charges VALUES (61,6,600),(62,6,600);
-        INSERT INTO rebates VALUES (611,6,600),(612,6,600);
-     """, (5, 9700, 2700, 7000)),
-    ("Возврат комиссии прошлого месяца без новых списаний", """
-        INSERT INTO accounts VALUES (6, 'active');
-        INSERT INTO rebates VALUES (611,6,200);
-     """, (5, 8500, 1700, 6800)),
+    ("Исходная сверка", "", (4, 23000, 10000, 13000)),
+    ("Повторный статус без движения денег", """
+        INSERT INTO events VALUES (1, 3, 'processing');
+    """, (4, 23000, 10000, 13000)),
+    ("Отмена ранее принятого поручения", """
+        UPDATE entries SET status = 'void' WHERE id = 51;
+        INSERT INTO events VALUES (5, 2, 'cancelled');
+    """, (3, 19000, 10000, 9000)),
+    ("Нет поручений в отчёте", """
+        DELETE FROM entries;
+        INSERT INTO events SELECT id, 10, 'cancelled' FROM orders;
+    """, (0, 0, 0, 0)),
+    ("Два равных списания вместо одного", """
+        DELETE FROM entries WHERE id = 21;
+        INSERT INTO entries VALUES (23, 2, 'withdrawal', 'posted', 2000),
+                                   (24, 2, 'withdrawal', 'posted', 2000);
+    """, (4, 23000, 10000, 13000)),
+    ("Отдельный налог и аннулированная проводка", """
+        INSERT INTO entries VALUES (13, 1, 'tax', 'posted', 900),
+                                   (14, 1, 'withdrawal', 'void', 4000);
+    """, (4, 23000, 10000, 13000)),
+    ("Платёж проведён, статус поручения обновлён", """
+        UPDATE entries SET status = 'posted' WHERE id = 51;
+        INSERT INTO events VALUES (5, 2, 'executed');
+    """, (4, 23000, 14000, 9000)),
 ]
 
 
 def permit(action, arg1, arg2, database, trigger):
     if action == db.SQLITE_SELECT:
         return db.SQLITE_OK
-    if action == db.SQLITE_READ and arg1 in {"accounts", "charges", "rebates"}:
+    if action == db.SQLITE_READ and arg1 in {"orders", "events", "entries"}:
         return db.SQLITE_OK
     if action == db.SQLITE_FUNCTION and (arg2 or "").lower() in {
         "count", "sum", "min", "max", "avg", "round", "abs", "coalesce", "ifnull", "nullif"
@@ -81,7 +87,7 @@ def check(query):
 
 
 def main():
-    parser = ArgumentParser(description="Сравнить запросы к учебному реестру брокерских комиссий")
+    parser = ArgumentParser(description="Сравнить запросы к учебной базе поручений на вывод денег")
     parser.add_argument("--file", type=Path, default=HERE / "candidate.sql", help="файл одного SELECT")
     parser.add_argument("--verify", action="store_true", help="проверить результат на семи вариантах")
     args = parser.parse_args()

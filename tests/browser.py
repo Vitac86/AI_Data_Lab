@@ -65,7 +65,7 @@ with sync_playwright() as pw:
     test("state.study==='c3/lab' && $('#side [aria-current=page]').hash==='#chat'")
     page.locator(".guideRag .line button").first.click()
     page.wait_for_selector("dialog[open] .work")
-    test("contextOut.includes('reports.md#1') && $$('#retrieved .rhit').length===1")
+    test("contextOut.includes('sync.md#1') && $$('#retrieved .rhit').length===1")
     page.locator("dialog .work .tools button").nth(1).click()
     test("contextOut.includes('trading.txt#1') && $('#query').value.includes('E-17')")
     page.keyboard.press("Escape")
@@ -263,10 +263,10 @@ with sync_playwright() as pw:
     result = page.locator("#result").inner_text()
     assert "Четыре поля" in result, result
     for wrong in [
-        '{"units":25,'
+        '{"amount_rub":25,'
         + Path("kit/basics/expected_A.json").read_text(encoding="utf-8").strip()[1:],
-        '{"request_id":"K-00","units":7.0,"contact":null,"event_date":null}',
-        '{"request_id":"K-34","units":9,"contact":null,"event_date":"0000-03-19"}',
+        '{"request_id":"LK-1000","amount_rub":7.0,"account_code":null,"submitted_on":null}',
+        '{"request_id":"LK-1034","amount_rub":9,"account_code":null,"submitted_on":"0000-03-19"}',
     ]:
         page.locator("#jsonDemo").fill(wrong)
         page.locator(".work button").click()
@@ -299,6 +299,8 @@ with sync_playwright() as pw:
         ("false negative", "FN"),
         ("исс", "Information Statistics Server"),
         ("RRF", "Reciprocal Rank Fusion"),
+        ("КПУР", "Клиент с повышенным уровнем риска"),
+        ("QORT", "ARQA Technologies"),
         ("MCP", "Model Context Protocol"),
         ("BGE-M3", "BAAI General Embedding"),
     ]:
@@ -324,27 +326,37 @@ with sync_playwright() as pw:
     )
     go("c5/lab")
     test(
-        "$('.sheet .prompt').innerText.includes('n_accounts') && $('.chatHelp .prose').textContent.includes('fees.py')"
+        "$('.sheet .prompt').innerText.includes('n_orders') && $('.chatHelp .prose').textContent.includes('withdrawals.py')"
     )
-    test("$('main article h2').textContent==='Сверка брокерских комиссий'")
+    test("$('main article h2').textContent==='Расследование вывода денег в QORT'")
 
     def ledger():
         return page.locator("#ledger td").evaluate_all(
             "cells => cells.map(c => Number(c.textContent.replaceAll(/\\s/g,'')))"
         )
 
-    assert ledger() == [4800, 2400, 1200, 600, 3600, 1800]
+    assert ledger() == [40000, 10000, 12000, 6000, 28000, 4000]
     page.locator("#s2").fill("1")
-    assert ledger() == [2400, 2400, 600, 300, 1800, 2100]
-    test("$('#result').innerText.includes('занижены на 300')")
-    page.locator("#s1").fill("0")
-    test(
-        "$('#result').innerText.includes('исключил активный счёт') && $('#ledger tr:last-child td:last-child').textContent==='-300'"
-    )
-    go("c9/lab")
-    test("contextOut.includes('bonds.md#1') && contextOut.includes('bonds.md#2')")
+    assert ledger() == [20000, 10000, 6000, 3000, 14000, 7000]
+    page.locator("#s2").fill("0")
+    assert ledger() == [20000, 10000, 0, 0, 20000, 10000]
     page.locator("#s1").fill("1")
-    test("!contextOut.includes('bonds.md#1') && contextOut.includes('bonds.md#2')")
+    assert ledger() == [10000, 10000, 0, 0, 10000, 10000]
+    go("c6/lab")
+    test("$('#result').textContent.includes('15 %') && $$('#rates tr').length===4")
+    page.locator("#s1").fill("7")
+    test("$('#result').textContent.includes('16 %')")
+    page.locator("#noRate").check()
+    test("$('#result').textContent.includes('Недостаточно данных')")
+    page.locator("#noRate").uncheck()
+    page.locator("#middleRisk").check()
+    test("$('#result').textContent.includes('18 %')")
+    page.locator("#s1").fill("0")
+    test("$('#result').textContent.includes('нет подходящей строки')")
+    go("c9/lab")
+    test("contextOut.includes('roles.md#1') && contextOut.includes('ticket.md#1')")
+    page.locator("#s1").fill("1")
+    test("!contextOut.includes('roles.md#1') && contextOut.includes('ticket.md#1')")
     go("c10/lab")
     test(
         "$('#result').innerText.includes('Ива 850') && !$('#result').innerText.includes('Маяк')"
@@ -359,7 +371,7 @@ with sync_playwright() as pw:
     page.locator(".work .copy").nth(3).click()
     test("$('#retrieved').children.length===0")
     page.locator(".work .copy").first.click()
-    test("contextOut.includes('reports.md#1')&&contextOut.includes('\\n')")
+    test("contextOut.includes('sync.md#1')&&contextOut.includes('\\n')")
     page.locator(".work .copy").last.click()
     page.locator(".sheet .copy").click()
     go("c4/files")
@@ -431,7 +443,7 @@ with sync_playwright() as pw:
         [69.23, 18],
         [1560, 4.68],
         [60, 65],
-        [2100, 1200],
+        [3000, 500],
         [184, -8],
         [66.67, 0.5],
         [0.53, 0.58],

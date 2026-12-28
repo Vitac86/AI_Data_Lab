@@ -13,7 +13,7 @@ from xml.etree import ElementTree
 sys.dont_write_bytecode = True
 import transfers
 import iss
-import fees
+import withdrawals
 
 HERE = Path(__file__).resolve().parent
 
@@ -57,43 +57,62 @@ class TransferReview(unittest.TestCase):
             self.assertEqual(transfers.clean(transfers.read_rows(target / "clean.csv")), (self.rows, []))
 
 
-class BrokerFees(unittest.TestCase):
+class Withdrawals(unittest.TestCase):
+    def setUp(self):
+        self.candidate = (HERE / "candidate.sql").read_text(encoding="utf-8")
+        self.solution = (HERE / "solution.sql").read_text(encoding="utf-8")
+
     def test_independent_sums(self):
         independent = """
-        WITH active AS (SELECT id FROM accounts WHERE status = 'active')
-        SELECT (SELECT COUNT(*) FROM active) AS n_accounts,
-               COALESCE((SELECT SUM(amount) FROM charges
-                         WHERE account_id IN (SELECT id FROM active)), 0) AS charged,
-               COALESCE((SELECT SUM(amount) FROM rebates
-                         WHERE account_id IN (SELECT id FROM active)), 0) AS rebated
+        WITH valid AS (
+            SELECT o.id, o.amount FROM orders o
+            WHERE (SELECT state FROM events WHERE order_id = o.id
+                   ORDER BY step DESC LIMIT 1) <> 'cancelled'
+        )
+        SELECT COUNT(*), COALESCE(SUM(amount), 0),
+               COALESCE((SELECT SUM(amount) FROM entries
+                         WHERE kind = 'withdrawal' AND status = 'posted'
+                         AND order_id IN (SELECT id FROM valid)), 0)
+        FROM valid
         """
-        for i, (name, _, reference) in enumerate(fees.SCENARIOS):
-            n, charged, rebated = fees.run(independent, i)[1][0]
-            self.assertEqual((n, charged, rebated, charged-rebated), reference, name)
+        for i, (name, _, reference) in enumerate(withdrawals.SCENARIOS):
+            n, requested, debited = withdrawals.run(independent, i)[1][0]
+            self.assertEqual((n, requested, debited, requested - debited), reference, name)
 
-    def test_split_rebate(self):
-        split = """(SELECT id, account_id, amount FROM rebates WHERE id <> 311
-                    UNION ALL SELECT 312, 3, 100
-                    UNION ALL SELECT 313, 3, 300)"""
-        candidate = (HERE / "candidate.sql").read_text(encoding="utf-8")
-        solution = (HERE / "solution.sql").read_text(encoding="utf-8")
-        self.assertEqual(fees.run(candidate)[1], [(4,10900,2500,8400)])
-        self.assertEqual(fees.run(candidate.replace("JOIN rebates", "JOIN " + split))[1],
-                         [(4,14900,2500,12400)])
-        self.assertEqual(fees.run(solution.replace("FROM rebates", "FROM " + split)), fees.run(solution))
+    def test_split_entry(self):
+        self.assertEqual(withdrawals.run(self.candidate)[1], [(5, 65000, 20000, 45000)])
+        self.assertEqual(withdrawals.run(self.candidate, 4)[1], [(5, 73000, 20000, 53000)])
+        self.assertEqual(withdrawals.run(self.solution, 4), withdrawals.run(self.solution))
 
-    def test_account_without_charges(self):
-        text = (HERE / "solution.sql").read_text(encoding="utf-8").replace("LEFT JOIN charges_by_account", "JOIN charges_by_account")
-        self.assertEqual([x[1] for x in fees.check(text)], [True,True,True,True,False,True,False])
+    def test_support_card(self):
+        query = self.solution.split("SELECT COUNT(*)")[0] + """
+            SELECT id, external_id, requested, debited, requested - debited, state
+            FROM per_order ORDER BY id
+        """
+        self.assertEqual(withdrawals.run(query)[1], [
+            (1, "LK-1042", 10000, 6000, 4000, "processing"),
+            (2, "LK-1043", 4000, 4000, 0, "executed"),
+            (3, "LK-1044", 5000, 0, 5000, "accepted"),
+            (5, "LK-1046", 4000, 0, 4000, "accepted"),
+        ])
 
     def test_solution(self):
-        self.assertTrue(all(x[1] for x in fees.check((HERE / "solution.sql").read_text(encoding="utf-8"))))
-        self.assertFalse(fees.check((HERE / "candidate.sql").read_text(encoding="utf-8"))[0][1])
+        self.assertTrue(all(x[1] for x in withdrawals.check(self.solution)))
+        self.assertFalse(any(x[1] for x in withdrawals.check(self.candidate)))
+        for original, replacement in [
+            ("LEFT JOIN debits", "JOIN debits"),
+            ("SUM(amount)", "SUM(DISTINCT amount)"),
+            ("MAX(step)", "MIN(step)"),
+            ("kind = 'withdrawal' AND ", ""),
+        ]:
+            with self.subTest(mutation=replacement):
+                mutated = self.solution.replace(original, replacement)
+                self.assertFalse(all(x[1] for x in withdrawals.check(mutated)))
 
     def test_block_changes(self):
-        for command in ["UPDATE accounts SET status='closed'", "PRAGMA query_only=OFF", "SELECT 1; SELECT 2"]:
+        for command in ["DELETE FROM orders", "PRAGMA query_only=OFF", "SELECT 1; SELECT 2"]:
             with self.assertRaises(sqlite3.Error):
-                fees.run(command)
+                withdrawals.run(command)
 
 
 class Series(unittest.TestCase):

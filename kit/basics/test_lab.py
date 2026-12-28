@@ -99,14 +99,14 @@ class Checks(unittest.TestCase):
 
     def test_schema_and_value(self):
         for patch_fields in [
-            {'units': True}, {'units': 0}, {'units': 1.0}, {'units': '5'}, {'units': 51},
-            {'request_id': 'K-1'}, {'event_date': '2027-02-29'}, {'event_date': '20270404'},
-            {'contact': ' '}, {'extra': 1}
+            {'amount_rub': True}, {'amount_rub': 0}, {'amount_rub': 1.0}, {'amount_rub': '5'}, {'amount_rub': 1000001},
+            {'request_id': 'K-1'}, {'submitted_on': '2027-02-29'}, {'submitted_on': '20270404'},
+            {'account_code': ' '}, {'extra': 1}
         ]:
             with self.assertRaises(ValueError):
                 lab.validate({**self.ok, **patch_fields})
         with self.assertRaises(ValueError):
-            lab.validate({k:v for k,v in self.ok.items() if k != 'contact'})
+            lab.validate({k:v for k,v in self.ok.items() if k != 'account_code'})
         with contextlib.redirect_stdout(self.buf):
             for case in ('A','B'):
                 gold = lab.parse(lab.read(lab.ROOT / f'expected_{case}.json'))
@@ -114,13 +114,13 @@ class Checks(unittest.TestCase):
                 schema, messages = lab.messages(case)
                 self.assertEqual(set(schema['required']), set(gold))
                 note = messages[1]['content']
-                self.assertEqual(note, lab.read(lab.ROOT / f'valuation_{case}.txt'))
+                self.assertEqual(note, lab.read(lab.ROOT / f'withdrawal_{case}.txt'))
                 self.assertIn(gold['request_id'], note)
-                self.assertIn(f"{gold['units']} акций", note)
+                self.assertIn(f"{gold['amount_rub']} рублей", note)
             bad = lab.parse(lab.read(lab.ROOT / 'bad.json'))
             lab.validate(bad)
-            self.assertEqual(bad, {**self.ok, 'units': 8})
-            with self.assertRaisesRegex(ValueError, 'units'):
+            self.assertEqual(bad, {**self.ok, 'amount_rub': 15000})
+            with self.assertRaisesRegex(ValueError, 'amount_rub'):
                 lab.compare(bad, 'A')
 
     def test_mock_http(self):
