@@ -1,0 +1,1 @@
+case_id,split,question,gold,evidence,model,version,run_id,raw_answer,source_found,verdict,first_error,latency_s,notes

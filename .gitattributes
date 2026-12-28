@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.ttf binary
+*.zip binary
+output/AI_Data_Lab.html -diff linguist-generated=true
+output/AI_Data_Lab.zip linguist-generated=true

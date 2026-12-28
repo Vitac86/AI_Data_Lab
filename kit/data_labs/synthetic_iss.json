@@ -1,0 +1,24 @@
+{
+  "origin": "SYNTHETIC",
+  "note": "Семь вымышленных наблюдений для упражнения. Все значения в пунктах придуманы.",
+  "pages": {
+    "0": {
+      "history": {
+        "columns":["SECID","TRADEDATE","CLOSE"],
+        "data":[["DEMO","2024-06-03",100],["DEMO","2024-06-04",110],["DEMO","2024-06-05",99]]
+      },
+      "history.cursor":{"columns":["INDEX","TOTAL","PAGESIZE"],"data":[[0,7,3]]}
+    },
+    "3": {
+      "history": {
+        "columns":["CLOSE","SECID","TRADEDATE"],
+        "data":[[null,"DEMO","2024-06-06"],[100,"DEMO","2024-06-07"],[105,"DEMO","2024-06-10"]]
+      },
+      "history.cursor":{"columns":["INDEX","TOTAL","PAGESIZE"],"data":[[3,7,3]]}
+    },
+    "6": {
+      "history":{"columns":["SECID","TRADEDATE","CLOSE"],"data":[["DEMO","2024-06-11",102.90]]},
+      "history.cursor":{"columns":["INDEX","TOTAL","PAGESIZE"],"data":[[6,7,3]]}
+    }
+  }
+}
