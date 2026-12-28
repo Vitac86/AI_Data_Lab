@@ -25,11 +25,11 @@ class TestServer(BaseHTTPRequestHandler):
         self.server.requests.append((self.path, item))
         if self.path == "/api/embed":
             # Имитация двух признаков. Это не языковая модель.
-            vectors = [[3, 0] if "пункте выдачи" in text else [0, 4] for text in item["input"]]
+            vectors = [[3, 0] if "принимает возражения" in text else [0, 4] for text in item["input"]]
             response = {"embeddings": vectors}
         elif self.path == "/api/generate":
             response = {"done": True, "response": json.dumps({"answer": "Семь календарных дней.",
-                        "evidence": [{"ref": "pickup.md#1", "quote": "7 календарных дней"}]})}
+                        "evidence": [{"ref": "reports.md#1", "quote": "7 календарных дней"}]})}
         else:
             self.send_error(404)
             return
@@ -49,21 +49,31 @@ class Checks(unittest.TestCase):
 
     def test_examples(self):
         self.assertEqual(len(self.parts), 19)
-        self.assertEqual(self.hits[0][1].ref, "pickup.md#1")
-        self.assertEqual(self.bm.retrieve("Какая погода в Перми?"), [])
-        self.assertEqual(self.bm.retrieve("Ошибка E-17")[0][1].ref, "repair.txt#1")
+        self.assertEqual(self.hits[0][1].ref, "reports.md#1")
+        self.assertEqual(self.bm.retrieve("Какова доходность индекса «Альфа» за квартал?"), [])
+        self.assertEqual(self.bm.retrieve("Ошибка E-17")[0][1].ref, "trading.txt#1")
         self.assertEqual(self.bm.retrieve(lab.EXAMPLE, floor=50), [])
 
     def test_archive(self):
         full = lab.Search(lab.paragraphs(lab.HERE / "docs", archive=True))
-        self.assertEqual(full.retrieve(lab.EXAMPLE)[0][1].ref, "_archive/pickup_old.md#1")
+        old, current = full.retrieve(lab.EXAMPLE, k=2)
+        self.assertEqual((old[1].ref, current[1].ref), ("_archive/reports_old.md#1", "reports.md#1"))
+        self.assertEqual((round(old[0], 5), round(current[0], 5)), (11.88799, 8.73357))
 
     def test_aggregation(self):
         cases = json.loads((lab.HERE / "cases.json").read_text(encoding="utf-8"))
         self.assertTrue(all(set(c["gold"]) <= {p.ref for p in self.parts} for c in cases))
+        by_id = {c["id"]: c for c in cases}
+        self.assertEqual(by_id["A1"]["q"], lab.EXAMPLE)
+        self.assertEqual(self.bm.retrieve(by_id["A10"]["q"]), [])
+        self.assertEqual(self.bm.retrieve("Когда выплатят первый купон?")[0][1].ref, "bonds.md#2")
+        self.assertEqual([c["id"] for c in cases if not c["gold"] and self.bm.retrieve(c["q"], floor=4)], ["N3"])
         with contextlib.redirect_stdout(io.StringIO()) as log:
             lab.evaluate(self.bm, cases, 3, 0)
         self.assertIn("Recall@3 = 0.800   MRR@3 = 0.750   Лишняя выдача = 3/4", log.getvalue())
+        with contextlib.redirect_stdout(io.StringIO()) as log:
+            lab.evaluate(self.bm, cases, 3, 4)
+        self.assertIn("Recall@3 = 0.600   MRR@3 = 0.600   Лишняя выдача = 1/4", log.getvalue())
 
     def test_own_documents(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -79,25 +89,25 @@ class Checks(unittest.TestCase):
             lab.checked({"answer": "7", "evidence": []}, self.hits)
         self.assertEqual(lab.checked({"answer": "Недостаточно данных", "evidence": []}, self.hits),
                          "Недостаточно данных")
-        for ref, quote in [("pickup.md#1", "14 календарных дней"), ("x", "7 календарных дней")]:
+        for ref, quote in [("reports.md#1", "14 календарных дней"), ("x", "7 календарных дней")]:
             with self.assertRaises(ValueError):
                 lab.checked({"answer":"7","evidence":[{"ref":ref,"quote":quote}]}, self.hits)
 
     def test_fragment_boundaries(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp)
-            (path / "text.txt").write_text("Скидка 5%.\n \n \nСкидка действует в мае.", encoding="utf-8")
+            (path / "text.txt").write_text("Комиссия 0,1%.\n \n \nТариф действует в мае.", encoding="utf-8")
             parts = lab.paragraphs(path)
-            self.assertEqual([p.body for p in parts], ["Скидка 5%.", "Скидка действует в мае."])
+            self.assertEqual([p.body for p in parts], ["Комиссия 0,1%.", "Тариф действует в мае."])
             self.assertEqual([p.ref for p in parts], ["text.txt#1", "text.txt#2"])
             (path / "text.txt").write_text("# Только заголовок", encoding="utf-8")
             with self.assertRaises(ValueError):
                 lab.paragraphs(path)
 
     def test_custom_cases(self):
-        base = dict(id="x", q=lab.EXAMPLE, gold=["pickup.md#1"])
-        for candidates in ([], [base, base], [dict(base, gold=["pickup.md#10"])],
-                           [dict(base, q="  ")], [dict(base, gold=["pickup.md#1"]*2)]):
+        base = dict(id="x", q=lab.EXAMPLE, gold=["reports.md#1"])
+        for candidates in ([], [base, base], [dict(base, gold=["reports.md#10"])],
+                           [dict(base, q="  ")], [dict(base, gold=["reports.md#1"]*2)]):
             with self.assertRaises(ValueError):
                 lab.validate_cases(candidates, self.parts)
         with contextlib.redirect_stdout(io.StringIO()) as log:
@@ -108,12 +118,12 @@ class Checks(unittest.TestCase):
         self.assertIn("Recall@3 = н/д", log.getvalue())
 
     def test_bm25_by_hand(self):
-        index = [i for i, p in enumerate(self.parts) if p.ref == "pickup.md#1"][0]
+        index = [i for i, p in enumerate(self.parts) if p.ref == "reports.md#1"][0]
         self.assertEqual(self.bm.bm.counts[index].total(), 22)
-        self.assertEqual(self.bm.bm.avg, 330 / 19)
-        self.assertAlmostEqual(self.hits[0][0], 9.529777307852726)
+        self.assertEqual(self.bm.bm.avg, 306 / 19)
+        self.assertAlmostEqual(self.hits[0][0], 10.376051239085431)
         terms = list(self.bm.bm.contributions(lab.EXAMPLE, index))
-        self.assertEqual(dict((t, (tf, df)) for t, tf, df, _, _ in terms)["заказ"], (1, 1))
+        self.assertEqual(dict((t, (tf, df)) for t, tf, df, _, _ in terms)["отчету"], (1, 1))
         self.assertAlmostEqual(sum(row[-1] for row in terms), self.hits[0][0])
 
     def test_incomplete_retrieval(self):
@@ -121,7 +131,7 @@ class Checks(unittest.TestCase):
         snapshots = [json.loads(p.removeprefix(lab.SYSTEM)) for p in prompts]
         self.assertEqual(len({s["question"] for s in snapshots}), 1)
         self.assertEqual([[p["ref"] for p in s["passages"]] for s in snapshots],
-                         [[], ["records.md#2"], ["records.md#2","records.md#1"]])
+                         [[], ["bonds.md#2"], ["bonds.md#2","bonds.md#1"]])
         self.assertTrue(all(set(s) == {"question", "passages"} for s in snapshots))
         self.assertTrue(all(set(p) == {"ref", "title", "body"} for s in snapshots for p in s["passages"]))
         cases = lab.decode_json((lab.HERE / "cases.json").read_text(encoding="utf-8"))
@@ -132,7 +142,7 @@ class Checks(unittest.TestCase):
 
     def test_schema_not_meaning(self):
         # Цитата настоящая, единица времени в выводе неверна. Это задача смысловой проверки.
-        bad = {"answer":"7 рабочих дней", "evidence":[{"ref":"pickup.md#1", "quote":"7 календарных дней"}]}
+        bad = {"answer":"7 рабочих дней", "evidence":[{"ref":"reports.md#1", "quote":"7 календарных дней"}]}
         self.assertIn("7 рабочих дней", lab.checked(bad, self.hits))
         for text in ['{"answer": "неверно", "answer": "верно"}', '{"x": [NaN]}']:
             with self.assertRaises(ValueError):
@@ -161,7 +171,7 @@ class Checks(unittest.TestCase):
                 for mode in ("vector", "hybrid"):
                     search = lab.Search(self.parts, mode)
                     hits = search.retrieve(lab.EXAMPLE)
-                    self.assertEqual(hits[0][1].ref, "pickup.md#1")
+                    self.assertEqual(hits[0][1].ref, "reports.md#1")
                     self.assertIn("Семь календарных дней", lab.generate(lab.EXAMPLE, hits, "qwen2.5:3b"))
                 self.assertEqual(len(http.requests), 10)
                 self.assertIs(http.requests[0][1]["truncate"], False)

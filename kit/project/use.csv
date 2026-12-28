@@ -1,4 +1,4 @@
-hall,week,available_hours,booked_hours,attended_hours
+portfolio,week,limit_k_rub,ordered_k_rub,executed_k_rub
 Север,1,10,10,10
 Север,2,10,10,10
 Север,3,40,32,26

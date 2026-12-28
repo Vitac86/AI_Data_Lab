@@ -109,9 +109,17 @@ class Checks(unittest.TestCase):
             lab.validate({k:v for k,v in self.ok.items() if k != 'contact'})
         with contextlib.redirect_stdout(self.buf):
             for case in ('A','B'):
-                lab.compare(lab.parse(lab.read(lab.ROOT / f'expected_{case}.json')), case)
+                gold = lab.parse(lab.read(lab.ROOT / f'expected_{case}.json'))
+                lab.compare(gold, case)
+                schema, messages = lab.messages(case)
+                self.assertEqual(set(schema['required']), set(gold))
+                note = messages[1]['content']
+                self.assertEqual(note, lab.read(lab.ROOT / f'valuation_{case}.txt'))
+                self.assertIn(gold['request_id'], note)
+                self.assertIn(f"{gold['units']} акций", note)
             bad = lab.parse(lab.read(lab.ROOT / 'bad.json'))
             lab.validate(bad)
+            self.assertEqual(bad, {**self.ok, 'units': 8})
             with self.assertRaisesRegex(ValueError, 'units'):
                 lab.compare(bad, 'A')
 

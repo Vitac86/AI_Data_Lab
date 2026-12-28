@@ -18,6 +18,9 @@ for path in ("basics/test_lab.py", "data_labs/check.py", "rag/test_lab.py",
     count = re.search(r"Ran (\d+) tests? in ", log)
     if result.returncode or (not count and path != "project/reference.py") or "skipped=" in log:
         print(path, "· ошибка или пропуск\n", log, flush=True)
+        if path == "rag/test_lab.py":
+            print("Проверьте состав папки rag/docs. Если там остались документы прежней редакции, "
+                  "распакуйте новый архив в отдельную папку и повторите проверку.", flush=True)
         failed.append(path)
     elif count:
         total += int(count[1])

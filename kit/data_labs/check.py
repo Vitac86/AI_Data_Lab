@@ -11,16 +11,16 @@ from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
 
 sys.dont_write_bytecode = True
-import delivery
+import transfers
 import iss
-import orders
+import fees
 
 HERE = Path(__file__).resolve().parent
 
 
-class Delivery(unittest.TestCase):
+class TransferReview(unittest.TestCase):
     def setUp(self):
-        self.rows, self.audit = delivery.clean(delivery.read_rows(HERE / "deliveries.csv"))
+        self.rows, self.audit = transfers.clean(transfers.read_rows(HERE / "instructions.csv"))
 
     def test_accounting(self):
         self.assertEqual(len(self.rows), 100)
@@ -28,72 +28,72 @@ class Delivery(unittest.TestCase):
         self.assertEqual(Counter(x[2] for x in self.audit), {"duplicate": 2, "invalid": 3, "conflict": 2})
 
     def test_comparison(self):
-        observed = delivery.summary(self.rows)
+        observed = transfers.summary(self.rows)
         self.assertEqual(observed["A", "all"][:2], (33, 50))
         self.assertEqual(observed["B", "all"][:2], (37, 50))
         for w in [0, .5, .7, 1]:
-            result = delivery.summary(self.rows, w)
+            result = transfers.summary(self.rows, w)
             self.assertAlmostEqual(result["A", "adjusted"][2] - result["B", "adjusted"][2], .1)
 
     def test_permutation_and_audit(self):
-        source = delivery.read_rows(HERE / "deliveries.csv")
-        rows, audit = delivery.clean(list(reversed(source)))
+        source = transfers.read_rows(HERE / "instructions.csv")
+        rows, audit = transfers.clean(list(reversed(source)))
         self.assertEqual(self.rows, rows)
         self.assertEqual(Counter(x[1:] for x in audit), Counter(x[1:] for x in self.audit))
-        groups = delivery.summary(rows)
-        for key, counts in {("A", "easy"): (9,10), ("A","hard"): (24,40),
-                            ("B","easy"): (32,40), ("B","hard"): (5,10)}.items():
+        groups = transfers.summary(rows)
+        for key, counts in {("A", "standard"): (9,10), ("A","complex"): (24,40),
+                            ("B","standard"): (32,40), ("B","complex"): (5,10)}.items():
             self.assertEqual(groups[key][:2], counts)
 
     def test_empty_group(self):
         with self.assertRaises(ValueError):
-            delivery.summary([row for row in self.rows if row[2] == "hard"])
+            transfers.summary([row for row in self.rows if row[2] == "complex"])
 
     def test_plot(self):
         with TemporaryDirectory() as tmp:
             target = Path(tmp) / "report"
-            delivery.export(target, self.rows, self.audit, delivery.summary(self.rows), .5)
+            transfers.export(target, self.rows, self.audit, transfers.summary(self.rows), .5)
             ElementTree.parse(target / "rates.svg")
-            self.assertEqual(delivery.clean(delivery.read_rows(target / "clean.csv")), (self.rows, []))
+            self.assertEqual(transfers.clean(transfers.read_rows(target / "clean.csv")), (self.rows, []))
 
 
-class Museum(unittest.TestCase):
+class BrokerFees(unittest.TestCase):
     def test_independent_sums(self):
         independent = """
-        WITH paid AS (SELECT id FROM orders WHERE status = 'paid')
-        SELECT (SELECT COUNT(*) FROM paid) AS n_orders,
-               COALESCE((SELECT SUM(price) FROM tickets
-                         WHERE order_id IN (SELECT id FROM paid)), 0) AS gross,
-               COALESCE((SELECT SUM(amount) FROM refunds
-                         WHERE order_id IN (SELECT id FROM paid)), 0) AS refunded
+        WITH active AS (SELECT id FROM accounts WHERE status = 'active')
+        SELECT (SELECT COUNT(*) FROM active) AS n_accounts,
+               COALESCE((SELECT SUM(amount) FROM charges
+                         WHERE account_id IN (SELECT id FROM active)), 0) AS charged,
+               COALESCE((SELECT SUM(amount) FROM rebates
+                         WHERE account_id IN (SELECT id FROM active)), 0) AS rebated
         """
-        for i, (name, _, reference) in enumerate(orders.SCENARIOS):
-            n, gross, refunded = orders.run(independent, i)[1][0]
-            self.assertEqual((n, gross, refunded, gross-refunded), reference, name)
+        for i, (name, _, reference) in enumerate(fees.SCENARIOS):
+            n, charged, rebated = fees.run(independent, i)[1][0]
+            self.assertEqual((n, charged, rebated, charged-rebated), reference, name)
 
-    def test_split_refund(self):
-        split = """(SELECT id, order_id, amount FROM refunds WHERE id <> 311
+    def test_split_rebate(self):
+        split = """(SELECT id, account_id, amount FROM rebates WHERE id <> 311
                     UNION ALL SELECT 312, 3, 100
                     UNION ALL SELECT 313, 3, 300)"""
         candidate = (HERE / "candidate.sql").read_text(encoding="utf-8")
         solution = (HERE / "solution.sql").read_text(encoding="utf-8")
-        self.assertEqual(orders.run(candidate)[1], [(4,10900,2500,8400)])
-        self.assertEqual(orders.run(candidate.replace("JOIN refunds", "JOIN " + split))[1],
+        self.assertEqual(fees.run(candidate)[1], [(4,10900,2500,8400)])
+        self.assertEqual(fees.run(candidate.replace("JOIN rebates", "JOIN " + split))[1],
                          [(4,14900,2500,12400)])
-        self.assertEqual(orders.run(solution.replace("FROM refunds", "FROM " + split)), orders.run(solution))
+        self.assertEqual(fees.run(solution.replace("FROM rebates", "FROM " + split)), fees.run(solution))
 
-    def test_missing_ticket_order(self):
-        text = (HERE / "solution.sql").read_text(encoding="utf-8").replace("LEFT JOIN sales", "JOIN sales")
-        self.assertEqual([x[1] for x in orders.check(text)], [True,True,True,True,False,True])
+    def test_account_without_charges(self):
+        text = (HERE / "solution.sql").read_text(encoding="utf-8").replace("LEFT JOIN charges_by_account", "JOIN charges_by_account")
+        self.assertEqual([x[1] for x in fees.check(text)], [True,True,True,True,False,True,False])
 
     def test_solution(self):
-        self.assertTrue(all(x[1] for x in orders.check((HERE / "solution.sql").read_text(encoding="utf-8"))))
-        self.assertFalse(orders.check((HERE / "candidate.sql").read_text(encoding="utf-8"))[0][1])
+        self.assertTrue(all(x[1] for x in fees.check((HERE / "solution.sql").read_text(encoding="utf-8"))))
+        self.assertFalse(fees.check((HERE / "candidate.sql").read_text(encoding="utf-8"))[0][1])
 
     def test_block_changes(self):
-        for command in ["UPDATE orders SET status='cancelled'", "PRAGMA query_only=OFF", "SELECT 1; SELECT 2"]:
+        for command in ["UPDATE accounts SET status='closed'", "PRAGMA query_only=OFF", "SELECT 1; SELECT 2"]:
             with self.assertRaises(sqlite3.Error):
-                orders.run(command)
+                fees.run(command)
 
 
 class Series(unittest.TestCase):

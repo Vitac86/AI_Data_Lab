@@ -8,19 +8,19 @@ from statistics import mean
 rows=defaultdict(dict)
 with Path(__file__).with_name('use.csv').open(encoding='utf-8-sig', newline='') as f:
     for row in csv.DictReader(f):
-        hall=row['hall']
+        portfolio=row['portfolio']
         week=int(row['week'])
-        avail,book,used=(int(row[k]) for k in ['available_hours','booked_hours','attended_hours'])
-        if week in rows[hall] or not (0 <= used <= book <= avail and avail>0):
-            raise ValueError(f'Проверьте входные данные. {hall}, неделя {week}')
-        rows[hall][week]=(avail,book,used)
+        limit,ordered,executed=(int(row[k]) for k in ['limit_k_rub','ordered_k_rub','executed_k_rub'])
+        if week in rows[portfolio] or not (0 <= executed <= ordered <= limit and limit>0):
+            raise ValueError(f'Проверьте входные данные. {portfolio}, неделя {week}')
+        rows[portfolio][week]=(limit,ordered,executed)
 if set(rows)!={'Север','Юг'}:
-    raise ValueError('Неверный список залов')
-for hall,obs in rows.items():
+    raise ValueError('Неверный список портфелей')
+for portfolio,obs in rows.items():
     if set(obs)!=set(range(1,5)):
         raise ValueError('Проверьте полноту периода')
     d,b,n=map(sum,zip(*obs.values()))
     ratio=Fraction(n,d)
-    print(hall, n, '/', d, f'{float(ratio):.1%}', 'Рассмотрение' if ratio>=Fraction(3,4) else 'Ниже порога')
-    print('Для сравнения. Среднее недельных долей',format(mean(u/a for a,_,u in obs.values()),'.1%'),
-          'Доля часов бронирования',format(b/d,'.1%'))
+    print(portfolio, n, '/', d, 'тыс. ₽', f'{float(ratio):.1%}', 'Рассмотрение' if ratio>=Fraction(3,4) else 'Ниже порога')
+    print('Среднее недельных долей',format(mean(u/a for a,_,u in obs.values()),'.2%'),
+          'Сумма поданных заявок / сумма лимитов',format(b/d,'.1%'))

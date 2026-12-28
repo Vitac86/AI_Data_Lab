@@ -1,18 +1,18 @@
-"""Лабораторная 11. Синтетические акустические наблюдения в парке."""
+"""Лабораторная 11. Учебные данные о сделках с двумя вымышленными бумагами."""
 import argparse, csv
 from pathlib import Path
 from graphlib import TopologicalSorter
 
 def load():
-    with Path(__file__).with_name("observations.csv").open(encoding="utf-8-sig",newline="") as f:
-        return [{**r, **{k:int(r[k]) for k in ("day","minutes","calls","revision")}} for r in csv.DictReader(f)]
+    with Path(__file__).with_name("trades.csv").open(encoding="utf-8-sig",newline="") as f:
+        return [{**r, **{k:int(r[k]) for k in ("day","minutes","trades","revision")}} for r in csv.DictReader(f)]
 
 def clean(rows):
     latest={}
     seen=set()
     for r in rows:
-        key=r["day"],r["recorder"]
-        if r["status"] not in {"ok","noise"} or r["revision"]<1 or r["day"]<1 or not r["recorder"].strip():
+        key=r["day"],r["symbol"]
+        if r["status"] not in {"ok","invalid"} or r["revision"]<1 or r["day"]<1 or not r["symbol"].strip():
             raise ValueError("Неверные статус, ключ или номер версии")
         if (key,r["revision"]) in seen:
             raise ValueError("Совпали номера версий")
@@ -22,17 +22,17 @@ def clean(rows):
     return [r for r in latest.values() if r["status"]=="ok"]
 
 def metrics(rows):
-    if not rows or any(r["minutes"]<=0 or r["calls"]<0 for r in rows):
+    if not rows or any(r["minutes"]<=0 or r["trades"]<0 for r in rows):
         raise ValueError("Нужны положительные интервалы и неотрицательные счётчики")
-    return sum(r["calls"] for r in rows),sum(r["minutes"] for r in rows)
+    return sum(r["trades"] for r in rows),sum(r["minutes"] for r in rows)
 
 def verify(summary, rows):
-    # Для фиксированного учебного набора числа сверены отдельно по приборам.
+    # Для фиксированного учебного набора числа сверены отдельно по бумагам.
     controls={"A":(36,120),"B":(36,120)}
-    observed={k:metrics([r for r in rows if r["recorder"]==k])
-              for k in {r["recorder"] for r in rows}}
+    observed={k:metrics([r for r in rows if r["symbol"]==k])
+              for k in {r["symbol"] for r in rows}}
     if summary!=(36+36,120+120) or observed!=controls:
-        raise ValueError("Контрольный итог не сошёлся с ручной сверкой по приборам")
+        raise ValueError("Контрольный итог не сошёлся с ручной сверкой по бумагам")
     return True
 
 def run(fault="", trace=True):
@@ -43,7 +43,8 @@ def run(fault="", trace=True):
         "проверка":(("суммы","отбор"),verify),
         "качество":(("загрузка","отбор"),lambda src,rows:f"Использовано {len(rows)} из {len(src)} строк."),
         "вывод":(("суммы","проверка","качество"),lambda m,ok,q:
-                  f"{q} {m[0]} сигналов за {m[1]} мин. Частота {60*m[0]/m[1]:.2f} в час.")}
+                  f"{q} Число сделок — {m[0]}. Время наблюдения по обеим бумагам в сумме — {m[1]} мин. "
+                  f"Среднее число сделок за час наблюдения за одной бумагой — {60*m[0]/m[1]:.2f}.")}
     if fault=="cycle":
         jobs["загрузка"]=(("вывод",),load)
     result={}

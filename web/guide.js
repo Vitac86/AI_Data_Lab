@@ -63,13 +63,13 @@ function chat(){
   </div>`
 }
 function tryRetrieval(){
-  pop('Ответ по учебным документам',
-    '<p class="small">Выберите вопрос или введите свой. Поиск по словам работает в этом окне. Скопируйте вопрос с найденными абзацами в ChatGPT. В ответе сверьте каждый факт с указанным документом.</p>'+widget(9))
+  pop('Ответ по документам учебного брокера',
+    '<p class="small">Выберите вопрос или введите свой. Поиск работает здесь по вымышленным документам на 20 мая 2026 года. Скопируйте вопрос с найденными абзацами в ChatGPT. В ответе сверьте каждый факт с указанным документом.</p>'+widget(9))
   $('#modal #query').value=cases.find(x=>x.id==='A1').q
   $('#modal #s1').value='1'
   $('#modal .work h3').textContent='Выберите вопрос'
   $('#modal .work p').textContent='Ползунок задаёт, сколько абзацев попадёт в запрос. Начните с одного.'
-  const examples=['Хранение заказа','Ошибка E-17','Два документа','Синонимы','Цена доставки']
+  const examples=['Срок возражений','Ошибка E-17','Условия облигации','Синонимы','Цена отчёта']
   $$('#modal .work .tools button').forEach((el,i)=>el.textContent=examples[i])
   $('#modal .work > .copy').textContent='Скопировать запрос для ChatGPT'
   wire(9)
@@ -85,7 +85,7 @@ function setup(){
     ${plan?'':`<p class="lead">Скачайте практикум, если у вас только HTML. В полном архиве курса файлы для Python уже есть.</p>
       <div class="ctas">${download()}${returnLink()}</div>`}
     <article class="prose">${freshDoc(plan?'SYLLABUS.md':'README.md')}</article>
-    ${details("Что изменилось в редакции 1.3",data.md['REVIEW.md'])}
+    ${details("Что изменилось в редакции 1.4",data.md['REVIEW.md'])}
     <div class="panel"><h3>Справка по разделам</h3>${showfiles(["CHAT.md","SYLLABUS.md","REVIEW.md",...libs.map(k=>k+"/README.md"),"agents/FIELD_NOTES.md","project/PROTOCOL.md"])}</div>
     <div class="end"><a href="#chat">ChatGPT без API</a>${studyLink(true)}</div></div>`
 }

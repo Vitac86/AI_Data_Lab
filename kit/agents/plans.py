@@ -5,21 +5,21 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.request import Request, build_opener, ProxyHandler, HTTPRedirectHandler
 from urllib.error import URLError
 
-URL = "http://127.0.0.1:8765/rooms"
+URL = "http://127.0.0.1:8765/plans"
 CHAT = "http://127.0.0.1:11434/api/chat"
-QUESTION = "Подберите самый дешёвый зал на час для 12 человек с экраном. Укажите цену и зал."
-ROOMS = [
-    dict(room="Лён", seats=8, screen=True, rub=450),
-    dict(room="Маяк", seats=12, screen=False, rub=600),
-    dict(room="Ива", seats=12, screen=True, rub=850),
-    dict(room="Порт", seats=24, screen=True, rub=1350),
+QUESTION = "Найдите самый дешёвый тариф учёта портфеля для 12 сделок в месяц с выгрузкой в CSV. Укажите название и плату за месяц."
+PLANS = [
+    dict(plan="Лён", limit=8, csv=True, rub=450),
+    dict(plan="Маяк", limit=12, csv=False, rub=600),
+    dict(plan="Ива", limit=12, csv=True, rub=850),
+    dict(plan="Порт", limit=24, csv=True, rub=1350),
 ]
 TOOL = {"type":"function", "function":{
-    "name":"find_rooms","description":"Доступные залы с ценой в рублях за час. Только поиск.",
+    "name":"find_plans","description":"Поиск тарифов учёта портфеля. limit — максимум сделок за месяц, rub — фиксированная плата в рублях за месяц. Только чтение.",
     "parameters":{"type":"object","properties":{
-        "people":{"type":"integer","minimum":1,"maximum":100},
-        "screen":{"type":"boolean","description":"Требуется ли экран"}},
-        "required":["people","screen"],"additionalProperties":False}}}
+        "trades":{"type":"integer","description":"Число сделок за месяц","minimum":1,"maximum":100},
+        "csv":{"type":"boolean","description":"Обязательна ли выгрузка в CSV"}},
+        "required":["trades","csv"],"additionalProperties":False}}}
 
 def strict_json(data):
     def pairs(xs):
@@ -31,25 +31,25 @@ def strict_json(data):
     return json.loads(data,object_pairs_hook=pairs,parse_constant=invalid)
 
 def search(args):
-    if type(args) is not dict or set(args) != {"people", "screen"}:
-        raise ValueError("Нужны ровно people и screen")
-    if type(args["people"]) is not int or not 1 <= args["people"] <= 100:
-        raise ValueError("people — целое число от 1 до 100")
-    if type(args["screen"]) is not bool:
-        raise ValueError("screen — булево значение")
-    return sorted([r for r in ROOMS if r["seats"] >= args["people"]
-                   and (not args["screen"] or r["screen"])], key=lambda r:(r["rub"],r["room"]))
+    if type(args) is not dict or set(args) != {"trades", "csv"}:
+        raise ValueError("Нужны ровно trades и csv")
+    if type(args["trades"]) is not int or not 1 <= args["trades"] <= 100:
+        raise ValueError("trades — целое число от 1 до 100")
+    if type(args["csv"]) is not bool:
+        raise ValueError("csv — булево значение")
+    return sorted([r for r in PLANS if r["limit"] >= args["trades"]
+                   and (not args["csv"] or r["csv"])], key=lambda r:(r["rub"],r["plan"]))
 
 def dispatch(call, via_http=False):
-    if type(call) is not dict or call.get("name") != "find_rooms":
+    if type(call) is not dict or call.get("name") != "find_plans":
         raise ValueError("Неизвестный инструмент")
     args = call.get("arguments")
     direct = search(args)
     if via_http:
         result = post(URL,args)
-        if result != {"rooms":direct}:
+        if result != {"plans":direct}:
             raise ValueError("Учебный сервер вернул неожиданные данные")
-    return {"rooms":direct} if not via_http else result
+    return {"plans":direct} if not via_http else result
 
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs):
@@ -65,7 +65,7 @@ def post(url,body):
 
 class Service(BaseHTTPRequestHandler):
     def do_POST(self):
-        if self.path != "/rooms":
+        if self.path != "/plans":
             self.send_error(404)
             return
         try:
@@ -74,7 +74,7 @@ class Service(BaseHTTPRequestHandler):
             n=int(self.headers.get("Content-Length",0))
             if not 0 < n <= 2048:
                 raise ValueError("Размер сообщения от 1 до 2048 байт")
-            body, status = {"rooms":search(strict_json(self.rfile.read(n)))},200
+            body, status = {"plans":search(strict_json(self.rfile.read(n)))},200
         except ValueError as exc:
             body, status = {"error":str(exc)},400
         raw=json.dumps(body,ensure_ascii=False).encode()
@@ -90,7 +90,7 @@ def display(x):
 def agent(model,via_http=False,ask=post,question=QUESTION):
     if not re.fullmatch(r"[a-zA-Z0-9._/-]+(?::[a-zA-Z0-9._-]+)?",model) or "cloud" in model.lower():
         raise ValueError("Выберите установленную локальную модель")
-    messages=[{"role":"system","content":"Один раз вызови find_rooms для поиска. Затем коротко ответь на русском, опираясь на результаты. Бронь невозможна."},
+    messages=[{"role":"system","content":"Один раз вызови find_plans для поиска. Затем коротко ответь на русском, опираясь на результаты. Подключение тарифов недоступно."},
               {"role":"user","content":question}]
     for step in range(2):
         payload={"model":model,"messages":messages,"stream":False,"options":{"temperature":0}}
@@ -100,14 +100,14 @@ def agent(model,via_http=False,ask=post,question=QUESTION):
         if reply.get("done") is not True or reply.get("done_reason")=="length":
             raise ValueError("Модель не завершила ответ")
         msg=reply["message"]
-        calls=msg.get("tool_calls") or []
-        if step==0 and isinstance(calls,list) and len(calls)==1:
-            fn=calls[0]["function"]
+        trades=msg.get("tool_calls") or []
+        if step==0 and isinstance(trades,list) and len(trades)==1:
+            fn=trades[0]["function"]
             print("Запрос модели",display(fn))
             result=dispatch(fn,via_http)
             print("Наблюдение",display(result))
             messages.extend([msg,{"role":"tool","tool_name":fn["name"],"content":display(result)}])
-        elif step==1 and not calls and msg.get("content","").strip():
+        elif step==1 and not trades and msg.get("content","").strip():
             return msg["content"]
         else:
             raise ValueError("Модель нарушила порядок вызовов. Сверьте поддержку tools и аргументы.")
@@ -118,8 +118,8 @@ def main():
     parser.add_argument("--http",action="store_true",help="обратиться к запущенному серверу")
     parser.add_argument("--model",help="имя уже установленной локальной модели Ollama с tools")
     parser.add_argument("--question",default=QUESTION,help="вопрос для модели")
-    parser.add_argument("--people",type=int,default=12,help="число мест для прямого вызова")
-    parser.add_argument("--no-screen",action="store_true",help="разрешить залы без экрана")
+    parser.add_argument("--trades",type=int,default=12,help="число сделок за месяц для прямого вызова")
+    parser.add_argument("--no-csv",action="store_true",help="разрешить тарифы без выгрузки в CSV")
     parser.add_argument("--manual",action="store_true",help="вставить вызов из чата одной строкой")
     a=parser.parse_args()
     if a.serve:
@@ -130,7 +130,7 @@ def main():
         print("Ответ модели",agent(a.model,a.http,question=a.question))
     else:
         call=(strict_json(input("Вставьте JSON с name и arguments > ")) if a.manual else
-              {"name":"find_rooms","arguments":{"people":a.people,"screen":not a.no_screen}})
+              {"name":"find_plans","arguments":{"trades":a.trades,"csv":not a.no_csv}})
         print("Передано вручную" if a.manual else "Прямой вызов без модели",display(call))
         print(display(dispatch(call,a.http)))
 

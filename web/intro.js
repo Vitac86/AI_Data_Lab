@@ -126,7 +126,7 @@ function pickQuestion(i){selectDemo('tryAttention',i,attentionOutput(i))}
 function attentionDemo(){
   return playBox('tryAttention','Опыт · Внимание','Какой объём нас интересует?',
     `<p class="small">Для каждого вопроса мы задали пару баллов вручную. Веса вычисляются по softmax. Здесь две позиции, без подключения к модели.</p>
-    ${demoOptions(['Сколько заказали?','Сколько купили?','Равные баллы'],'pickQuestion',0)}
+    ${demoOptions(['Сколько заявили?','Сколько купили?','Равные баллы'],'pickQuestion',0)}
     <div class="demoOut" aria-live="polite">${attentionOutput(0)}</div>`)
 }
 const wordTree={

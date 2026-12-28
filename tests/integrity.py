@@ -18,6 +18,26 @@ with zipfile.ZipFile(out / "AI_Data_Lab.zip") as ar:
         assert ar.read("AI_Data_Lab/" + rel).decode("utf-8") == (
             base / "kit" / rel
         ).read_text(encoding="utf-8-sig"), rel
+    # Include the HTML widget templates and every Markdown / CLI copy of the lessons.
+    obsolete = re.compile(
+        r"\b(?:музе[яеюйив]\w*|билет\w*|достав[ко]\w*|конференци\w*)\b"
+        r"|museum\.sql|(?:orders|delivery|rooms)\.py|deliveries\.csv|reservation_[AB]\.txt"
+        r"|(?:pickup(?:_old)?|locker|repair|observations)\.(?:md|txt|csv)\b",
+        re.IGNORECASE,
+    )
+    for name in ar.namelist():
+        assert not obsolete.search(name), name
+        if Path(name).suffix in {
+            ".md",
+            ".txt",
+            ".json",
+            ".html",
+            ".sql",
+            ".py",
+            ".csv",
+        }:
+            match = obsolete.search(ar.read(name).decode("utf-8"))
+            assert not match, (name, match.group(0))
     ar.extractall(Path(work.name) / "Проверка курса")
     print(len(ar.infolist()), "entries.")
     P = Path(work.name) / "Проверка курса/AI_Data_Lab"
@@ -87,17 +107,75 @@ def verify_first_lab():
     assert "Совпало 6 из 6." in score, score
 
 
+def verify_broker_lab():
+    # Execute the snippets in the actual exercise, independently of the Python tests.
+    source = C[4]
+    assert source["id"] == payload["ch"][4]["id"] == 5
+    for target in [source, payload["ch"][4]]:
+        assert "брокерских комиссий" in target["lab"]
+        assert "n_accounts" in target["prompt"]
+    for path in [
+        "data_labs/broker.sql",
+        "data_labs/fees.py",
+        "data_labs/candidate.sql",
+        "data_labs/solution.sql",
+    ]:
+        assert path in source["lab"] and path in payload["files"], path
+    assert "broker.sql" in payload["chatSteps"][4]
+
+    def run_sql(query):
+        (P / "mine.sql").write_text(query, encoding="utf-8")
+        return call("data_labs/fees.py", "--file", "mine.sql").splitlines()[1:]
+
+    diagnostic, split = re.findall(r"```sql\n(.*?)\n```", source["lab"], re.S)
+    assert run_sql(diagnostic) == [
+        "1 | 4 | 2 | 2",
+        "2 | 1 | 1 | 0",
+        "3 | 2 | 2 | 1",
+        "4 | 1 | 1 | 1",
+    ]
+    assert (
+        run_sql(diagnostic.replace("LEFT JOIN rebates r", split))[2] == "3 | 4 | 2 | 2"
+    )
+    (independent,) = re.findall(r"```sql\n(.*?)\n```", source["answer"], re.S)
+    assert run_sql(independent) == ["4 | 8500 | 1500"]
+    assert "4 | 10900 | 2500 | 8400" in call("data_labs/fees.py")
+    report = call("data_labs/fees.py", "--verify", "--file", "data_labs/solution.sql")
+    assert report.count("[OK]") == 7 and "4 | 8500 | 1500 | 7000" in report
+    print("Broker fees: verified lesson SQL and all seven scenarios.")
+
+
 verify_first_lab()
+verify_broker_lab()
+# Upgrading by overlaying the archive can silently change BM25 scores.
+extra = P / "rag/docs/extra.md"
+with extra.open("x", encoding="utf-8") as handle:
+    handle.write("Дополнительная запись об отчёте брокера.")
+mixed = subprocess.run(
+    [sys.executable, "-B", "-X", "utf8", "rag/lab.py"],
+    cwd=P,
+    capture_output=True,
+    encoding="utf-8",
+    check=True,
+)
+assert "20 абзацев вместо 19" in mixed.stderr and "отдельную папку" in mixed.stderr
+extra.unlink()
 print(call("check.py"))
 for args in [
     ["basics/lab.py", "prompt", "holdout", "A"],
     ["basics/lab.py", "check", "A", "basics/expected_A.json"],
-    ["data_labs/orders.py", "--verify", "--file", "data_labs/solution.sql"],
-    ["data_labs/delivery.py", "--weight", "0.7"],
+    ["data_labs/transfers.py", "--weight", "0.7"],
     ["data_labs/iss.py"],
     ["rag/lab.py", "--eval"],
-    ["rag/lab.py", "--prompt", "--docs", "project/rules", "-q", "Какая загрузка зала?"],
-    ["agents/rooms.py", "--people", "13"],
+    [
+        "rag/lab.py",
+        "--prompt",
+        "--docs",
+        "project/rules",
+        "-q",
+        "Как рассчитывают долю использования лимита и порог рассмотрения?",
+    ],
+    ["agents/plans.py", "--trades", "13"],
     ["agents/workflow.py"],
     ["agents/audit.py"],
     ["agents/review.py", "--all"],

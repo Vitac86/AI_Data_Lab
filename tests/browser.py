@@ -1,6 +1,6 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-import json, os, sys, zipfile, subprocess
+import json, os, sys, zipfile, subprocess, tempfile
 
 os.chdir(Path(__file__).resolve().parents[1])
 Path("build").mkdir(exist_ok=True)
@@ -65,9 +65,9 @@ with sync_playwright() as pw:
     test("state.study==='c3/lab' && $('#side [aria-current=page]').hash==='#chat'")
     page.locator(".guideRag button").first.click()
     page.wait_for_selector("dialog[open] .work")
-    test("contextOut.includes('pickup.md#1') && $$('#retrieved .rhit').length===1")
+    test("contextOut.includes('reports.md#1') && $$('#retrieved .rhit').length===1")
     page.locator("dialog .work .tools button").nth(1).click()
-    test("contextOut.includes('repair.txt#1') && $('#query').value.includes('E-17')")
+    test("contextOut.includes('trading.txt#1') && $('#query').value.includes('E-17')")
     page.keyboard.press("Escape")
     test("state.study==='c3/lab' && !$('#modal').open")
     page.locator(".guideRag button").last.click()
@@ -219,9 +219,24 @@ with sync_playwright() as pw:
     with page.expect_download() as e:
         page.locator(".hero button").click()
     e.value.save_as("build/download.zip")
-    with zipfile.ZipFile("build/download.zip") as ar:
-        assert ar.testzip() == None
-        ar.extractall("build/unpack")
+    with zipfile.ZipFile(
+        "build/download.zip"
+    ) as ar, tempfile.TemporaryDirectory() as temp:
+        assert ar.testzip() is None
+        expected = (
+            Path("content/kit-files.txt").read_text(encoding="utf-8").splitlines()
+        )
+        assert sorted(ar.namelist()) == ["AI_Practice/" + rel for rel in expected]
+        for rel in expected:
+            assert ar.read("AI_Practice/" + rel).decode("utf-8") == (
+                Path("kit") / rel
+            ).read_text(encoding="utf-8-sig"), rel
+        ar.extractall(temp)
+        subprocess.run(
+            [sys.executable, "-X", "utf8", "check.py"],
+            cwd=Path(temp) / "AI_Practice",
+            check=True,
+        )
     page.locator(".tool").click()
     page.locator("#find").fill("RRF")
     assert page.locator("#hits a").count() > 0
@@ -249,11 +264,49 @@ with sync_playwright() as pw:
         page.locator("#jsonDemo").fill(wrong)
         page.locator(".work button").click()
         test("$('#result').textContent.includes('нарушена')")
+    go("c4/lab")
+    page.locator("#s1").fill("70")
+    test(
+        "$('#compare').innerText.includes('Команда A · 81%') && $('#compare').innerText.includes('Команда B · 71%')"
+    )
+    go("c5/lab")
+    test(
+        "$('.sheet .prompt').innerText.includes('n_accounts') && $('.chatHelp .prose').textContent.includes('fees.py')"
+    )
+    test("$('main article h2').textContent==='Сверка брокерских комиссий'")
+
+    def ledger():
+        return page.locator("#ledger td").evaluate_all(
+            "cells => cells.map(c => Number(c.textContent.replaceAll(/\\s/g,'')))"
+        )
+
+    assert ledger() == [4800, 2400, 1200, 600, 3600, 1800]
+    page.locator("#s2").fill("1")
+    assert ledger() == [2400, 2400, 600, 300, 1800, 2100]
+    test("$('#result').innerText.includes('занижены на 300')")
+    page.locator("#s1").fill("0")
+    test(
+        "$('#result').innerText.includes('исключил активный счёт') && $('#ledger tr:last-child td:last-child').textContent==='-300'"
+    )
+    go("c9/lab")
+    test("contextOut.includes('bonds.md#1') && contextOut.includes('bonds.md#2')")
+    page.locator("#s1").fill("1")
+    test("!contextOut.includes('bonds.md#1') && contextOut.includes('bonds.md#2')")
+    go("c10/lab")
+    test(
+        "$('#result').innerText.includes('Ива 850') && !$('#result').innerText.includes('Маяк')"
+    )
+    page.locator("#csvOption").uncheck()
+    test("$('#result').innerText.includes('Маяк 600')")
+    page.locator("#s1").fill("13")
+    test(
+        "$('#result').innerText.includes('Порт') && !$('#result').innerText.includes('Ива')"
+    )
     go("c7/lab")
     page.locator(".work .copy").nth(3).click()
     test("$('#retrieved').children.length===0")
     page.locator(".work .copy").first.click()
-    test("contextOut.includes('pickup.md#1')&&contextOut.includes('\\n')")
+    test("contextOut.includes('reports.md#1')&&contextOut.includes('\\n')")
     page.locator(".work .copy").last.click()
     page.locator(".sheet .copy").click()
     go("c4/files")
@@ -412,6 +465,3 @@ with sync_playwright() as pw:
     assert not bad
     print("UI OK", flush=True)
     br.close()
-subprocess.run(
-    [sys.executable, "-X", "utf8", "build/unpack/AI_Practice/check.py"], check=True
-)
