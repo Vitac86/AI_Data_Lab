@@ -1,0 +1,53 @@
+.termWord{display:inline;padding:0;border:0;border-radius:0;color:inherit;line-height:inherit;letter-spacing:inherit;text-decoration-line:underline;text-decoration-style:dotted;text-decoration-color:var(--accent);text-decoration-thickness:1.5px;text-underline-offset:4px;text-align:inherit}
+.termWord:hover,.termWord:focus-visible{color:var(--accent);background:var(--wash);text-decoration-style:solid}
+.termHelp{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;line-height:1.65;color:var(--soft);margin:18px 0 24px}
+.termHelp a{font-weight:bold}
+.termHelp .step{cursor:pointer;flex:none}
+.termHelp input{margin:0}
+#modal:has(.dictionaryCard){width:min(500px,92vw)}
+.dictionaryCard .btn{margin-top:22px}
+.dictionaryCard a{font-size:14px}
+.chatHelp{margin:0 0 18px;padding:14px 18px;background:var(--wash);border-color:transparent}
+.chatHelp[open]{background:var(--paper);border-color:var(--line)}
+.chatHelp summary{font-size:15px}
+.chatText{margin-top:30px}
+.miniSteps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin:12px 0 22px}
+.miniSteps a{display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;padding:11px 1px;text-decoration:none;background:var(--paper);color:var(--soft);font-size:13px;border-radius:10px;border:1px solid var(--line);line-height:1.4}
+.miniSteps span{width:24px;height:24px;display:grid;place-items:center;background:var(--wash);color:var(--accent);border-radius:50%;font-weight:700;font-size:12px}
+.miniSteps span .ico{width:15px;height:15px}
+.miniSteps a:hover,.miniSteps a[aria-current]{background:var(--wash);color:var(--accent);border-color:var(--accent);font-weight:bold}
+.miniSteps a[aria-current] span{background:var(--accent);color:var(--paper)}
+.learnText h2{margin-top:28px}
+.tryIt{margin:26px 0;padding:24px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.tryIt h3{margin:8px 0 12px;font-size:20px}
+.tryIt .step{margin:13px 0;font-size:15px;color:var(--ink);cursor:pointer}
+.tryIt input{flex-shrink:0}
+.tryIt input[type=range]{display:block;width:100%;margin:16px 0}
+.tryIt p{margin:12px 0 5px}
+.demoLine{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.demoLine>:last-child{text-align:right}
+.invalidPair{color:var(--bad)}
+.calcSum,.demoPhrase{background:var(--wash);color:var(--ink);border-radius:9px;padding:14px;font-weight:700;font-size:16px}
+.demoPhrase{font:400 23px/1.4 Book,Georgia,serif;margin-top:18px}
+.demoOptions{display:flex;flex-wrap:wrap;gap:8px;margin:17px 0}
+.demoOptions button{border:1px solid var(--line);font-size:14px;min-height:42px;padding:9px 14px;border-radius:9px;color:var(--accent);font-weight:bold}
+.demoOptions button[aria-pressed=true]{color:var(--bg);background:var(--accent);border-color:var(--accent)}
+.demoOptions button:hover{border-color:var(--accent)}
+.demoAttention{margin:20px 0}
+.demoAttention .progress{height:9px}
+.demoAttention .split{flex-wrap:wrap;gap:4px 12px}
+#introCheck{margin-top:36px;border-top:1px solid var(--line);padding-top:25px}
+#introCheck h2{font-size:26px}
+#introCheck .split{flex-wrap:wrap}
+@media(max-width:680px){
+  .miniSteps{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+  .miniSteps a{font-size:12px;padding:8px 0;gap:3px}
+  .termHelp{margin:14px 0 20px;gap:9px}
+  .tryIt{padding:17px 14px}
+  .demoOptions button{padding:8px 10px}
+  .demoLine{font-size:13px;gap:6px}
+  .tryIt .step{font-size:14px}
+  #introCheck h2{font-size:23px}
+}
+@media(max-width:400px){.demoLine{font-size:12px;grid-template-columns:1.15fr 1fr 1fr}.calcSum{font-size:14px}.miniSteps a{font-size:11px}}
+@media print{.termWord{text-decoration:none}.termHelp,.miniSteps,.demoOptions{display:none}.tryIt,.mxLab{break-inside:avoid}}

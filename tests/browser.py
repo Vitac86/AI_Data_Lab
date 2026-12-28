@@ -1,6 +1,6 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-import os, sys, zipfile, subprocess
+import json, os, sys, zipfile, subprocess
 
 os.chdir(Path(__file__).resolve().parents[1])
 Path("build").mkdir(exist_ok=True)
@@ -31,14 +31,69 @@ with sync_playwright() as pw:
         assert page.evaluate(s), s
 
     page.locator(".hero a.btn").click()
+    page.wait_for_selector("#tryWeight")
+    test("mode==='intro' && introCount()===0 && pct()===0")
+    page.locator("#tryWeight input").focus()
+    page.keyboard.press("ArrowRight")
+    test("$('#weightOut').innerText.includes('Общая ошибка · 0 мин')")
+    go("intro/2")
+    page.locator("#flipPrice").check()
+    test("$('#vectorOut').textContent.includes('260 ₽')")
+    page.locator("#flipQty").check()
+    test("$('#vectorOut').textContent.includes('310 ₽')")
+    go("intro/3")
+    for j, val in enumerate([310, 340, 300, 290]):
+        page.locator("#matrixDemo button[data-mx-row]").nth(j).click()
+        assert page.locator("#mxResult").inner_text() == f"{val} ₽"
+        test(
+            f"$('#matrixDemo tr.mxOn').dataset.mxQty==='{j//2}' && $$('#matrixDemo td.mxOn').every(c=>c.dataset.mxPrice==='{j%2}')"
+        )
+    go("intro/4")
+    page.locator("#tryToken button").last.click()
+    test("$('#tryToken .demoOut').textContent.includes('(5, 9)')")
+    go("intro/5")
+    page.locator("#tryAttention button").nth(1).click()
+    test("$('#tryAttention .demoOut').textContent.includes('(0.12, 0.88)')")
+    go("intro/6")
+    page.locator(".pickWord").nth(1).click()
+    page.locator(".pickWord").first.click()
+    test(
+        "$('#wordOut').textContent.includes('24%') && $('#wordOut').textContent.includes('не подтверждено')"
+    )
+    page.locator("#wordAgain").click()
+    test("$$('.pickWord').length===3")
+    for n, keys in enumerate([[1, 2], [0, 1], [2, 0], [1, 2], [1, 0], [2, 0]], 1):
+        go(f"intro/{n}")
+        for j, k in enumerate(keys):
+            page.locator(f"#ic{j}{k}").click()
+        test("introDone(state.intro.last-1)")
+    page.reload()
+    page.wait_for_selector("#introCheck")
+    test("introCount()===6 && pct()===0")
+    page.locator(".end .btn").click()
     page.wait_for_selector(".goals")
-    page.locator(".step input").check()
+    for term, unit in [("Авторегрессионная модель", 6), ("Трансформер", 5)]:
+        page.locator(f'article [data-term^="{term}"]').first.click()
+        page.wait_for_selector("dialog[open] .dictionaryCard")
+        assert (
+            page.locator(".dictionaryCard a").get_attribute("href") == f"#intro/{unit}"
+        )
+        page.keyboard.press("Escape")
+    text = page.locator("main article").text_content()
+    page.locator(".termHelp input").uncheck()
+    test("!state.tips && !$('.termWord')")
+    page.locator(".termHelp input").check()
+    test("state.tips && !!$('.termWord')")
+    assert text == page.locator("main article").text_content()
+    page.locator(".end .step input").check()
     page.locator(".tabs a").nth(1).click()
+    page.locator(".chatHelp summary").click()
+    test("$('.chatHelp .prose').textContent.includes('basics/facts_A.txt')")
     page.locator("#facts").fill("ДН?Д?Н")
     page.locator(".work button").click()
     assert "Все шесть" in page.locator("#result").inner_text()
     page.locator(".desk textarea").fill("Проверка <script> страшно?")
-    page.locator(".step input").check()
+    page.locator(".end .step input").check()
     page.locator(".end a").click()
     page.wait_for_selector("#quiz")
     page.locator("#q0a0").click()
@@ -125,13 +180,30 @@ with sync_playwright() as pw:
         "normalize({...state,tasks:undefined}).items[1].lab && !normalize({...state,tasks:undefined}).tasks[0].checked"
     )
     go("notes")
+    test(
+        "normalize({...state,intro:undefined,tips:undefined}).intro.answers[0][0]===-1 && normalize({...state,intro:undefined,tips:undefined}).tips"
+    )
     with page.expect_download() as e:
         page.locator(".panel .btn").first.click()
     e.value.save_as("build/progress.json")
     page.evaluate("state=fresh();save();route()")
     page.on("dialog", lambda d: d.accept())
-    page.locator("#importer").set_input_files("build/progress.json")
+    old = json.loads(Path("build/progress.json").read_text(encoding="utf-8"))
+    del old["intro"], old["tips"]
+    page.locator("#importer").set_input_files(
+        {
+            "name": "progress-1.1.json",
+            "mimeType": "application/json",
+            "buffer": json.dumps(old).encode("utf-8"),
+        }
+    )
     page.wait_for_function("done(1)")
+    test(
+        "introCount()===0 && state.tips && taskDone(1) && state.items[1].note.includes('<script>')"
+    )
+    page.locator("#importer").set_input_files("build/progress.json")
+    page.wait_for_function("done(1) && introCount()===6")
+    test("introCount()===6 && state.tips")
     test("taskDone(1)&&state.tasks[0].first.values[1]==='410'")
     with page.expect_download() as e:
         page.locator(".panel .btn").nth(2).click()
@@ -173,6 +245,8 @@ with sync_playwright() as pw:
         for section in [
             "home",
             "setup",
+            "chat",
+            *[f"intro/{i}" for i in range(1, 7)],
             "books",
             "books/external",
             "books/terms",
@@ -185,6 +259,7 @@ with sync_playwright() as pw:
         ]:
             go(section)
             if section.endswith("/read"):
+                test("!!$('main article .termWord')")
                 test(
                     "active.refs.every((r,i)=>$$('main a.source').some(a=>a.textContent==='['+(i+1)+']'&&a.getAttribute('href')===r.url))"
                 )
@@ -198,6 +273,8 @@ with sync_playwright() as pw:
             if section.endswith("/task"):
                 test("taskDone(cur)&&$$('#analysis .reason.right').length===2")
             if section.endswith("/lab"):
+                test("!!$('.chatHelp .prose')")
+                page.locator(".chatHelp summary").click()
                 test("!!$('#result')")
                 page.evaluate("calculate(cur)")
             if section.endswith("/quiz"):

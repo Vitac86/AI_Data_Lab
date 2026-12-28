@@ -166,6 +166,41 @@ gloss = [
     if l.strip()
 ]
 gloss.sort(key=lambda t: int(t[0]))
+# Introductory lessons have their own progress and do not shift chapter IDs.
+aliases = json.loads((content / "aliases.json").read_text(encoding="utf-8"))
+assert len(gloss) == len(aliases) and set(aliases) == {t for n, t, d in gloss}
+flat = [a.lower() for group in aliases.values() for a in group]
+assert len(flat) == len(set(flat)) and all(flat)
+intro = json.loads((content / "intro-tests.json").read_text(encoding="utf-8"))
+sections = (content / "intro.md").read_text(encoding="utf-8").strip().split("\n@@@\n")
+assert len(sections) == len(intro) == 6
+intro_md = [
+    "# Введение в ИИ с нуля",
+    "Пройдите шесть уроков по порядку. Проверьте ответы по ключу в конце файла. Интерактивные опыты доступны в HTML.",
+]
+for i, (section, lesson) in enumerate(zip(sections, intro), 1):
+    title, body = section.split("\n", 1)
+    assert title.startswith("# ") and body.count("<!-- demo -->") == 1
+    lesson["title"] = title[2:]
+    lesson["before"], lesson["after"] = body.split("<!-- demo -->")
+    assert len(lesson["quiz"]) == 2
+    intro_md.extend(
+        [
+            f"## {i}. {lesson['title']}",
+            lesson["lead"],
+            body.replace("<!-- demo -->", "").strip(),
+            "### Вопросы",
+        ]
+    )
+    for question, options, correct, why in lesson["quiz"]:
+        assert len(options) == 3 and correct in range(3)
+        intro_md.append(
+            question + "\n\n" + "\n".join(f"{n}. {o}" for n, o in enumerate(options, 1))
+        )
+intro_md.append("## Ключ и объяснения")
+for i, lesson in enumerate(intro, 1):
+    for j, (question, options, correct, why) in enumerate(lesson["quiz"], 1):
+        intro_md.append(f"**{i}.{j}** · {options[correct]}. {why}")
 extras = [
     [
         "ШАД Яндекса · Agents Week",
@@ -265,6 +300,7 @@ def markdown(c):
 
 
 library = {f"library/{c['id']:02}.md": markdown(c) for c in C}
+library["library/00-intro.md"] = "\n\n".join(intro_md) + "\n"
 library["library/glossary.md"] = "\n\n".join("**" + x[1] + "**. " + x[2] for x in gloss)
 library["library/courses.md"] = "\n\n".join(f"[{t}]({u}) — {n}" for t, u, n in extras)
 library["library/chapters.json"] = json.dumps(C, ensure_ascii=False, indent=2)
@@ -291,6 +327,7 @@ parts = [
 ]
 mdfiles = {k: v for k, v in files.items() if k.endswith(".md")}
 parts.extend((mdfiles, k) for k in mdfiles)
+parts.extend((lesson, k) for lesson in intro for k in ("before", "after"))
 for (obj, key), markup in zip(parts, md_many([obj[key] for obj, key in parts])):
     obj[key] = markup.replace(
         "<a href=", '<a target="_blank" rel="noopener noreferrer" href='
@@ -321,9 +358,16 @@ for c in C:
         f">[{i}]</a>" in c["theory"] + c["seminar"]
         for i in range(1, len(c["refs"]) + 1)
     ), c["id"]
+chat_steps = re.split(
+    r"<h3>\d+\. [^<]+</h3>", mdfiles["CHAT.md"].split("<h2>Итоговый проект</h2>")[0]
+)[1:]
+assert len(chat_steps) == 12
 body = (web / "index.tpl").read_text(encoding="utf-8")
 data = dict(
     ch=C,
+    aliases=aliases,
+    intro=intro,
+    chatSteps=chat_steps,
     extras=extras,
     gloss=gloss,
     files=files,
@@ -334,15 +378,25 @@ data = dict(
     passages=[vars(v) for v in paragraphs(root / "rag" / "docs")],
 )
 script = (
-    (web / "ui.js").read_text(encoding="utf-8")
-    + "\n"
-    + (web / "widgets.js").read_text(encoding="utf-8")
-    + "\n"
-    + (web / "academic.js").read_text(encoding="utf-8")
+    "\n".join(
+        (web / name).read_text(encoding="utf-8")
+        for name in (
+            "ui.js",
+            "widgets.js",
+            "academic.js",
+            "matrix.js",
+            "intro.js",
+            "terms.js",
+        )
+    )
     + "\nboot()"
 )
+styles = "\n".join(
+    (web / name).read_text(encoding="utf-8")
+    for name in ("style.css", "matrix.css", "intro.css")
+)
 page = (
-    body.replace("@CSS@", fonts() + (web / "style.css").read_text(encoding="utf-8"))
+    body.replace("@CSS@", fonts() + styles)
     .replace("@DATA@", dumps(data).replace("<", "\\u003c"))
     .replace("@JS@", script)
 )

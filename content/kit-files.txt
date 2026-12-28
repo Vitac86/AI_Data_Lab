@@ -1,3 +1,4 @@
+CHAT.md
 README.md
 REVIEW.md
 SYLLABUS.md

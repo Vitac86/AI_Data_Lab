@@ -1,0 +1,79 @@
+.mxLab{
+  --mxPriceBg:#f9ecdc;
+  --mxPriceInk:#804616;
+  container-type:inline-size;
+  background:var(--paper);
+  color:var(--ink);
+  padding:clamp(12px,2.1vw,22px);
+  margin:22px 0;
+  border:1px solid var(--line);
+  border-radius:14px;
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+  break-inside:avoid;
+}
+:root[data-theme=night] .mxLab{--mxPriceBg:#493522;--mxPriceInk:#ffc78f}
+.mxLab h3{margin:6px 0}
+.mxHint,.mxBreakdown p{font-size:15px;line-height:1.55}
+.mxHint{color:var(--soft)}
+.mxGrid{display:grid;grid-template-columns:1.09fr 28px .95fr 28px 1.17fr;align-items:start;margin:21px 0 17px}
+.mxOp{text-align:center;align-self:center;font-size:23px;color:var(--soft)}
+.mxTable{width:100%;border-spacing:3px;font-size:14px;line-height:1.3}
+.mxTable th,.mxTable td{
+  padding:4px;
+  height:31px;
+  border:0;
+  border-radius:5px;
+  background:transparent;
+  text-align:center;
+}
+.mxTable th{font-size:12px;color:var(--soft);font-weight:400}
+.mxTable th[scope="row"]{text-align:left}
+.mxTable tbody td{background:var(--side);min-width:28px}
+.mxTable caption{text-align:left;padding:0 3px 6px;font-size:13px;font-weight:bold}
+.mxTable caption b{display:inline-block;padding:4px 7px;border-radius:5px}
+.mxTable small{float:right;padding-top:4px;font-size:12px;font-weight:400}
+.mxA caption b,.mxA tr.mxOn>*,.mxQty{background:var(--wash);color:var(--accent);font-weight:bold}
+.mxB caption b,.mxB tr>.mxOn,.mxPrice{background:var(--mxPriceBg);color:var(--mxPriceInk);font-weight:bold}
+.mxC caption b,.mxC button[aria-pressed="true"]{background:var(--accent);color:var(--bg);font-weight:bold}
+.mxC tbody td{padding:0;background:transparent}
+.mxC button{
+  display:block;
+  width:100%;
+  min-width:46px;
+  min-height:44px;
+  font-size:15px;
+  border:1px solid var(--accent);
+  border-radius:7px;
+  color:var(--accent)
+}
+.mxC button:hover{box-shadow:inset 0 0 0 2px var(--accent)}
+.mxC button:focus-visible{outline-offset:1px}
+.mxBreakdown{padding:16px;background:var(--side);border-radius:11px}
+.mxBreakdown h3{margin-top:0;font-size:17px}
+.mxPairs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:14px 0}
+.mxPair{display:flex;align-items:center;justify-content:center;gap:11px;padding:12px 4px;background:var(--paper);border-radius:7px}
+.mxPair>b{font-size:12px;color:var(--soft)}
+.mxQty,.mxPrice{display:inline-block;padding:1px 5px;border-radius:4px}
+.mxBreakdown .mxSum{color:var(--soft);font-size:14px}
+.mxFormula{font-size:19px;line-height:1.5}
+.mxFormula strong{color:var(--accent)}
+@container (max-width:665px){
+  .mxGrid{max-width:340px;margin:14px auto;grid-template-columns:1fr}
+  .mxOp{line-height:1;margin:4px 0}
+  .mxTable caption{padding-bottom:0}
+  .mxTable th,.mxTable td{height:25px;padding:3px}
+  .mxTable th[scope="row"]{width:36%}
+  .mxPair{flex-direction:column;gap:3px}
+}
+@container (max-width:540px){
+  .mxPairs{grid-template-columns:1fr;gap:4px;margin:10px 0}
+  .mxPair{flex-direction:row;justify-content:space-between;padding:6px 14px}
+  .mxBreakdown{padding:12px}
+  .mxFormula{font-size:17px}
+  .mxHint,.mxBreakdown p{font-size:14px}
+}
+@media print{
+  .mxLab{--mxPriceInk:#804616;--mxPriceBg:#f9ecdc;print-color-adjust:exact}
+  .mxC button[aria-pressed="true"]{outline:2px solid currentColor}
+}

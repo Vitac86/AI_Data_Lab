@@ -23,6 +23,20 @@ with zipfile.ZipFile(out / "AI_Data_Lab.zip") as ar:
     P = Path(work.name) / "Проверка курса/AI_Data_Lab"
     C = json.loads((P / "library/chapters.json").read_text(encoding="utf-8"))
     assert len(C) == 12
+    page = (P / "AI_Data_Lab.html").read_text(encoding="utf-8")
+    payload = json.loads(page.split('id="payload">', 1)[1].split("</script>", 1)[0])
+    introduction = (P / "library/00-intro.md").read_text(encoding="utf-8")
+    assert len(payload["intro"]) == 6
+    for lesson in payload["intro"]:
+        assert lesson["title"] in introduction
+        assert lesson["before"] and lesson["after"] and len(lesson["quiz"]) == 2
+        for question, options, correct, reason in lesson["quiz"]:
+            assert question in introduction and reason in introduction
+            assert len(set(options)) == 3 and 0 <= correct < len(options)
+    assert len(payload["aliases"]) == len(payload["gloss"]) >= 108
+    assert all(payload["aliases"][t] and d for _, t, d in payload["gloss"])
+    assert len(payload["chatSteps"]) == len(C) and all(payload["chatSteps"])
+    assert "CHAT.md" in expected
     assert sum(c["hours"] for c in C) == 42
     print(
         "Lecture words", sum(len((c["theory"] + " " + c["seminar"]).split()) for c in C)
@@ -54,14 +68,12 @@ def call(*args, code=0):
 
 def verify_first_lab():
     content = base / "content"
-    source = json.loads(
-        (content / "basics_chapters.json").read_text(encoding="utf-8")
-    )[0]
+    source = json.loads((content / "basics_chapters.json").read_text(encoding="utf-8"))[
+        0
+    ]
     problem = json.loads((content / "problems.json").read_text(encoding="utf-8"))[0]
     prompt = (P / "basics/facts_A.txt").read_text(encoding="utf-8").strip()
     rule = (P / "basics/rule_B.txt").read_text(encoding="utf-8").strip()
-    page = (P / "AI_Data_Lab.html").read_text(encoding="utf-8")
-    payload = json.loads(page.split('id="payload">', 1)[1].split("</script>", 1)[0])
     rendered = payload["ch"][0]
     assert prompt and rule
     for chapter in (source, C[0], rendered):
