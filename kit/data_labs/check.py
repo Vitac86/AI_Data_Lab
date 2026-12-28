@@ -11,16 +11,16 @@ from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
 
 sys.dont_write_bytecode = True
-import transfers
+import access
 import iss
 import withdrawals
 
 HERE = Path(__file__).resolve().parent
 
 
-class TransferReview(unittest.TestCase):
+class AccessReview(unittest.TestCase):
     def setUp(self):
-        self.rows, self.audit = transfers.clean(transfers.read_rows(HERE / "instructions.csv"))
+        self.rows, self.audit = access.clean(access.read_rows(HERE / "access.csv"))
 
     def test_accounting(self):
         self.assertEqual(len(self.rows), 100)
@@ -28,33 +28,63 @@ class TransferReview(unittest.TestCase):
         self.assertEqual(Counter(x[2] for x in self.audit), {"duplicate": 2, "invalid": 3, "conflict": 2})
 
     def test_comparison(self):
-        observed = transfers.summary(self.rows)
+        observed = access.summary(self.rows)
         self.assertEqual(observed["A", "all"][:2], (33, 50))
         self.assertEqual(observed["B", "all"][:2], (37, 50))
         for w in [0, .5, .7, 1]:
-            result = transfers.summary(self.rows, w)
+            result = access.summary(self.rows, w)
             self.assertAlmostEqual(result["A", "adjusted"][2] - result["B", "adjusted"][2], .1)
 
     def test_permutation_and_audit(self):
-        source = transfers.read_rows(HERE / "instructions.csv")
-        rows, audit = transfers.clean(list(reversed(source)))
+        source = access.read_rows(HERE / "access.csv")
+        rows, audit = access.clean(list(reversed(source)))
         self.assertEqual(self.rows, rows)
         self.assertEqual(Counter(x[1:] for x in audit), Counter(x[1:] for x in self.audit))
-        groups = transfers.summary(rows)
+        groups = access.summary(rows)
         for key, counts in {("A", "standard"): (9,10), ("A","complex"): (24,40),
                             ("B","standard"): (32,40), ("B","complex"): (5,10)}.items():
             self.assertEqual(groups[key][:2], counts)
 
     def test_empty_group(self):
         with self.assertRaises(ValueError):
-            transfers.summary([row for row in self.rows if row[2] == "complex"])
+            access.summary([row for row in self.rows if row[2] == "complex"])
 
     def test_plot(self):
         with TemporaryDirectory() as tmp:
             target = Path(tmp) / "report"
-            transfers.export(target, self.rows, self.audit, transfers.summary(self.rows), .5)
+            access.export(target, self.rows, self.audit, access.summary(self.rows), .5)
             ElementTree.parse(target / "rates.svg")
-            self.assertEqual(transfers.clean(transfers.read_rows(target / "clean.csv")), (self.rows, []))
+            self.assertEqual(access.clean(access.read_rows(target / "clean.csv")), (self.rows, []))
+
+
+    def test_permissions(self):
+        before, after = HERE / "rights_before.csv", HERE / "rights_after.csv"
+        observed = access.compare(before, after)
+        self.assertEqual([x[-1] for x in observed], [
+            "match", "granted", "match", "missing", "wrong_code", "unplanned", "revoked"
+        ])
+        self.assertEqual(observed[0], ("Z-42", "shares", "D-12", "0", "D-12", "0", "match"))
+        self.assertEqual(observed[1], ("Z-43", "futures", "D-21", "0", "D-21", "1", "granted"))
+        with TemporaryDirectory() as folder:
+            copy = Path(folder) / "seen.csv"
+            header, *rest = after.read_text(encoding="utf-8").splitlines()
+            lines = [header] + list(reversed(rest))
+            copy.write_text("\n".join(lines), encoding="utf-8")
+            self.assertEqual(access.compare(before, copy), observed)
+            copy.write_text("\n".join(lines).replace("Z-43,D-21,futures,1", "Z-43,D-21,futures,0"), encoding="utf-8")
+            changed = access.compare(before, copy)
+            self.assertEqual([i for i, (x, y) in enumerate(zip(observed, changed)) if x != y], [1])
+            self.assertEqual(changed[1][-1], "match")
+
+    def test_permission_errors(self):
+        before, after = HERE / "rights_before.csv", HERE / "rights_after.csv"
+        header, record, *_ = after.read_text(encoding="utf-8").splitlines()
+        with TemporaryDirectory() as folder:
+            copy = Path(folder) / "copy.csv"
+            for rows in ([],[record, record],[record + ",0"],[record[:-1] + "2"],[record.replace("shares", "")]):
+                copy.write_text("\n".join([header, *rows]), encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    access.compare(before, copy)
 
 
 class Withdrawals(unittest.TestCase):

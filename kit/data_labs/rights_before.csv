@@ -1,0 +1,7 @@
+ticket,old_code,new_code,market_class,can_order
+Z-42,D-08,D-12,shares,0
+Z-43,D-18,D-21,shares,1
+Z-43,D-18,D-21,futures,0
+Z-44,D-15,D-30,bonds,1
+Z-45,D-16,D-31,shares,0
+Z-46,D-17,D-32,shares,1

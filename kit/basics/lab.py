@@ -75,6 +75,19 @@ def check_facts(labels):
     print('Пояснения, ссылки на документы и вычисления проверьте отдельно.')
 
 
+def triage(flags):
+    """Признаки вводит проверяющий. Программа воспроизводит только логику регламента."""
+    flags = re.sub(r'[\s,]+', '', flags.upper())
+    if not re.fullmatch('[ДН?]{3}', flags):
+        raise ValueError('Нужны три метки Д, Н или ? по порядку из работы 2.')
+    if flags == 'ДДД':
+        return 1, 'Передать инженеру для проверки повтора после потери ответа.'
+    if '?' in flags:
+        return 0, 'Ручная проверка. Уточнить признаки ' + ', '.join(
+            str(i) for i, flag in enumerate(flags, 1) if flag == '?') + '.'
+    return 0, 'Ручная проверка. Под данный критерий вызова не подходит.'
+
+
 def score(pred, split):
     gold = GOLD[split]
     if type(pred) is not dict or set(pred) != set(gold):
@@ -186,6 +199,8 @@ def main():
     sub = parser.add_subparsers(dest='task')
     facts = sub.add_parser('facts', help='Проверить шесть меток')
     facts.add_argument('labels', help='Одна строка из шести символов, например "ДН?Н?Д"')
+    routing = sub.add_parser('triage', help='Сверить три признака повторной отправки из ЛК')
+    routing.add_argument('flags', help='Одно указание, повтор создания, неизвестный исход первой отправки на момент повтора')
     prompt = sub.add_parser('prompt', help='Напечатать промпт и сообщения')
     prompt.add_argument('split', choices=GOLD)
     prompt.add_argument('version', choices=['A','B','R'])
@@ -204,6 +219,9 @@ def main():
     args = parser.parse_args()
     if args.task == 'facts':
         check_facts(args.labels)
+    elif args.task == 'triage':
+        print(*triage(args.flags))
+        print('Решение не разрешает повторную отправку денег.')
     elif args.task == 'prompt':
         print(make_prompt(args.version, args.split))
     elif args.task == 'score':

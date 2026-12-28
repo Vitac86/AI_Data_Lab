@@ -107,14 +107,19 @@ def decode_json(raw):
     return json.loads(raw, object_pairs_hook=unique, parse_constant=reject)
 
 
-def post(route, payload):
+def request(route, payload=None):
     """Адрес фиксирован. Не следуем за перенаправлениями и не используем HTTP-прокси."""
-    client = HTTPConnection("127.0.0.1", PORT, timeout=180)
+    client = HTTPConnection("127.0.0.1", PORT, timeout=10 if payload is None else 180)
     try:
-        client.request("POST", "/api/" + route, json.dumps(payload, ensure_ascii=False).encode(),
-                       {"Content-Type": "application/json"})
+        if payload is None:
+            client.request("GET", "/api/" + route)
+        else:
+            client.request("POST", "/api/" + route, json.dumps(payload, ensure_ascii=False).encode(),
+                           {"Content-Type": "application/json"})
         response = client.getresponse()
-        data = response.read()
+        data = response.read(4_000_001)
+        if len(data) > 4_000_000:
+            raise ValueError("Ответ локального сервера превысил предел 4 000 000 байт.")
         if response.status != 200:
             raise ValueError(f"Ollama HTTP {response.status}. Проверьте ollama list, pull и версию сервера.")
         item = decode_json(data)
@@ -125,6 +130,10 @@ def post(route, payload):
         raise ValueError("Не удалось обратиться к Ollama на 127.0.0.1:11434. Проверьте запуск и память.") from exc
     finally:
         client.close()
+
+
+def post(route, payload):
+    return request(route, payload)
 
 
 def local_name(name):
@@ -259,14 +268,20 @@ def checked(result, hits):
     return "\n".join(lines)
 
 
+def generate_text(question, hits, model):
+    """Возвращает первичный ответ для отдельной проверки и разбора ошибок."""
+    reply = post("generate", {"model": local_name(model), "system": SYSTEM, "prompt": context(question, hits),
+                              "format": SCHEMA, "stream": False, "options": {"temperature": 0, "num_ctx": 4096}})
+    if (not isinstance(reply.get("response"), str) or reply.get("done") is not True
+            or reply.get("done_reason") not in (None, "stop")):
+        raise ValueError("Неполный ответ модели. Сократите контекст и проверьте причину остановки.")
+    return reply["response"]
+
+
 def generate(question, hits, model):
     if not hits:
         return "Недостаточно данных"
-    reply = post("generate", {"model": local_name(model), "system": SYSTEM, "prompt": context(question, hits),
-                              "format": SCHEMA, "stream": False, "options": {"temperature": 0, "num_ctx": 4096}})
-    if not isinstance(reply.get("response"), str) or reply.get("done") is not True or reply.get("done_reason") == "length":
-        raise ValueError("Неполный ответ модели. Сократите контекст.")
-    return checked(decode_json(reply["response"]), hits)
+    return checked(decode_json(generate_text(question, hits, model)), hits)
 
 
 def run():

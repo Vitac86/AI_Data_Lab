@@ -107,9 +107,29 @@ def runs():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--serve",
+        action="store_true",
+        help="оставить учебный сервер запущенным до Enter",
+    )
     mode.add_argument("--record", help="Одна запись без обёртки")
     mode.add_argument("--body", help="Готовое тело POST из файла")
     args = parser.parse_args()
+    if args.serve:
+        with local_server() as port:
+            origin = f"http://127.0.0.1:{port}"
+            print(origin + STATUS, flush=True)
+            print("Откройте адрес выше в браузере. Учебный сервер ничего не сохраняет.")
+            print("Для проверки формы в другом терминале PowerShell выполните:")
+            print(
+                f"Invoke-RestMethod -Uri '{origin}{CHECK}' -Method Post "
+                """-ContentType 'application/json' -Body '{"items":[]}'"""
+            )
+            try:
+                input("Enter — завершить работу сервера > ")
+            except (KeyboardInterrupt, EOFError):
+                pass
+        return
     if args.body:
         bodies = [lab.read(args.body)]
     elif args.record:

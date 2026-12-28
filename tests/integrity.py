@@ -87,6 +87,8 @@ with zipfile.ZipFile(out / "AI_Data_Lab.zip") as ar:
         doc = (P / f"library/{c['id']:02}.md").read_text(encoding="utf-8")
         assert (
             c["seminar"] in doc
+            and all(c["practice"][k] in doc for k in ("heading", "task", "solution"))
+            and c["practice"] == payload["ch"][c["id"] - 1]["practice"]
             and c["problem"]["solution"] in doc
             and c["problem"]["q"] in doc
         )
@@ -122,6 +124,13 @@ def verify_first_lab():
     assert [int(i) for i, _ in key] == list(range(1, 7)), key
     score = call("basics/lab.py", "facts", "".join(label for _, label in key))
     assert "Совпало 6 из 6." in score, score
+    assert "K08" in prompt and "D-12" in prompt and "62,5" in source["answer"]
+    assert C[1]["prompt"].strip() == call("basics/lab.py", "prompt", "dev", "A").strip()
+    assert call("basics/lab.py", "triage", "ДД?").startswith("0 ")
+    assert call("basics/lab.py", "triage", "ДДД").startswith("1 ")
+    comparison = call("data_labs/access.py", "--compare")
+    assert "Z-43 | futures | D-21 | 0 | D-21 | 1 | granted" in comparison
+    assert "Пар ключей 7 · требуют проверки 5" in comparison
 
 
 def verify_broker_lab():
@@ -144,7 +153,16 @@ def verify_broker_lab():
         (P / "mine.sql").write_text(query, encoding="utf-8")
         return call("data_labs/withdrawals.py", "--file", "mine.sql").splitlines()[1:]
 
-    diagnostic, split = re.findall(r"```sql\n(.*?)\n```", source["lab"], re.S)
+    console_queries, diagnostic, split = re.findall(
+        r"```sql\n(.*?)\n```", source["lab"], re.S
+    )
+    order, states, entries = [run_sql(sql) for sql in console_queries.splitlines()]
+    assert order == ["1 | 'LK-1042' | 10000"]
+    assert states == ["1 | 'accepted'", "2 | 'processing'"]
+    assert entries == [
+        "11 | 'withdrawal' | 'posted' | 3000",
+        "12 | 'withdrawal' | 'posted' | 3000",
+    ]
     assert run_sql(diagnostic) == [
         "1 | 4 | 2 | 2",
         "2 | 2 | 2 | 1",
@@ -162,7 +180,9 @@ def verify_broker_lab():
     assert run_sql(candidate.replace("LEFT JOIN entries p", split)) == [
         "5 | 73000 | 20000 | 53000"
     ]
-    report = call("data_labs/withdrawals.py", "--verify", "--file", "data_labs/solution.sql")
+    report = call(
+        "data_labs/withdrawals.py", "--verify", "--file", "data_labs/solution.sql"
+    )
     assert report.count("[OK]") == 7 and "4 | 23000 | 10000 | 13000" in report
     print("Withdrawals: verified lesson SQL and all seven scenarios.")
 
@@ -226,7 +246,7 @@ print(call("check.py"))
 for args in [
     ["basics/lab.py", "prompt", "holdout", "A"],
     ["basics/lab.py", "check", "A", "basics/expected_A.json"],
-    ["data_labs/transfers.py", "--weight", "0.7"],
+    ["data_labs/access.py", "--weight", "0.7"],
     ["data_labs/iss.py"],
     ["rag/lab.py", "--eval"],
     [
@@ -237,10 +257,16 @@ for args in [
         "-q",
         "Как рассчитывают долю использования лимита и порог рассмотрения?",
     ],
-    ["agents/plans.py", "--trades", "13"],
+    ["data_labs/access.py", "--compare"],
+    ["basics/cabinet_read.py", "--spec", "basics/openapi.json"],
+    ["data_labs/database.py", "--init"],
+    ["data_labs/database.py", "--order", "LK-1042"],
+    ["data_labs/database.py", "--file", "data_labs/solution.sql"],
+    ["data_labs/market.py", "--date", "2025-04-01", "--url"],
+    ["agents/agent.py", "--case", "withdrawal"],
     ["agents/workflow.py"],
     ["agents/audit.py"],
-    ["agents/review.py", "--all"],
+    ["agents/workflow.py", "--fault", "duplicate"],
     ["project/compare.py", "--demo"],
     ["rag/contexts.py", "--variant", "3"],
     ["rag/lab.py", "--explain"],

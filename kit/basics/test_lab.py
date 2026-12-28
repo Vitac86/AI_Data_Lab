@@ -26,6 +26,16 @@ class Checks(unittest.TestCase):
         with self.assertRaises(ValueError):
             lab.check_facts('ДН')
 
+    def test_triage(self):
+        for flags in itertools.product('ДН?', repeat=3):
+            decision, note = lab.triage(' '.join(flags).lower())
+            self.assertEqual(decision, int(all(f == 'Д' for f in flags)))
+            if '?' in flags:
+                self.assertIn('Уточнить', note)
+        for bad in ('ДД', 'ДА?', 'DDD', 'Д?Д?'):
+            with self.assertRaises(ValueError):
+                lab.triage(bad)
+
     def test_scores(self):
         for split, labels in lab.GOLD.items():
             items = lab.parse(lab.read(lab.ROOT / f'{split}.json'))

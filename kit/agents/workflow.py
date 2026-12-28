@@ -1,65 +1,142 @@
-"""Лабораторная 11. Учебные данные о сделках с двумя вымышленными бумагами."""
-import argparse, csv
-from pathlib import Path
-from graphlib import TopologicalSorter
+"""Две ветви одной проверки. Аналитик выбирает вызовы, ревизор работает вслепую."""
 
-def load():
-    with Path(__file__).with_name("trades.csv").open(encoding="utf-8-sig",newline="") as f:
-        return [{**r, **{k:int(r[k]) for k in ("day","minutes","trades","revision")}} for r in csv.DictReader(f)]
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+from http.client import HTTPException
+import sqlite3
 
-def clean(rows):
-    latest={}
-    seen=set()
-    for r in rows:
-        key=r["day"],r["symbol"]
-        if r["status"] not in {"ok","invalid"} or r["revision"]<1 or r["day"]<1 or not r["symbol"].strip():
-            raise ValueError("Неверные статус, ключ или номер версии")
-        if (key,r["revision"]) in seen:
-            raise ValueError("Совпали номера версий")
-        seen.add((key,r["revision"]))
-        if key not in latest or latest[key]["revision"]<r["revision"]:
-            latest[key]=r
-    return [r for r in latest.values() if r["status"]=="ok"]
+from agent import SHAPE, compact, investigate, manual, model_text
+from tools import KIT, rag
 
-def metrics(rows):
-    if not rows or any(r["minutes"]<=0 or r["trades"]<0 for r in rows):
-        raise ValueError("Нужны положительные интервалы и неотрицательные счётчики")
-    return sum(r["trades"] for r in rows),sum(r["minutes"] for r in rows)
+SHAPE_REVIEW = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["requested", "paid", "ids"],
+    "properties": {
+        "requested": {"type": "integer"},
+        "paid": {"type": "integer"},
+        "ids": {"type": "array", "items": {"type": "integer"}},
+    },
+}
 
-def verify(summary, rows):
-    # Для фиксированного учебного набора числа сверены отдельно по бумагам.
-    controls={"A":(36,120),"B":(36,120)}
-    observed={k:metrics([r for r in rows if r["symbol"]==k])
-              for k in {r["symbol"] for r in rows}}
-    if summary!=(36+36,120+120) or observed!=controls:
-        raise ValueError("Контрольный итог не сошёлся с ручной сверкой по бумагам")
-    return True
 
-def run(fault="", trace=True):
-    jobs={
-        "загрузка":((), load),
-        "отбор":(("загрузка",),lambda rows: rows if fault=="raw" else clean(rows)),
-        "суммы":(("отбор",),metrics),
-        "проверка":(("суммы","отбор"),verify),
-        "качество":(("загрузка","отбор"),lambda src,rows:f"Использовано {len(rows)} из {len(src)} строк."),
-        "вывод":(("суммы","проверка","качество"),lambda m,ok,q:
-                  f"{q} Число сделок — {m[0]}. Время наблюдения по обеим бумагам в сумме — {m[1]} мин. "
-                  f"Среднее число сделок за час наблюдения за одной бумагой — {60*m[0]/m[1]:.2f}.")}
-    if fault=="cycle":
-        jobs["загрузка"]=(("вывод",),load)
-    result={}
-    for name in TopologicalSorter({k:v[0] for k,v in jobs.items()}).static_order():
-        deps,fn=jobs[name]
-        result[name]=fn(*(result[d] for d in deps))
-        if trace:
-            output=result[name] if not isinstance(result[name],list) else f"{len(result[name])} строк"
-            print(f"{name:10} | {output}")
-    return result
+def independent():
+    """У ревизора свой запрос. Наблюдения аналитика в него не попадают."""
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.executescript((KIT / "data_labs/broker.sql").read_text(encoding="utf-8"))
+        db.execute("PRAGMA query_only=ON")
+        rows = db.execute(
+            """SELECT o.amount, p.id, p.kind, p.status, p.amount
+            FROM orders o LEFT JOIN entries p ON o.id=p.order_id
+            WHERE o.external_id=? ORDER BY p.id""",
+            ("LK-1042",),
+        ).fetchall()
+        if not rows:
+            raise ValueError("Поручение не найдено")
+        total = db.execute(
+            """SELECT COALESCE(SUM(amount),0) FROM entries
+          WHERE order_id=(SELECT id FROM orders WHERE external_id=?)
+          AND kind='withdrawal' AND status='posted'""",
+            ("LK-1042",),
+        ).fetchone()[0]
+    ids = [i for _, i, k, s, _ in rows if k == "withdrawal" and s == "posted"]
+    return rows, {"requested": rows[0][0], "paid": total, "ids": ids}
 
-if __name__=="__main__":
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--fault",choices=["raw","cycle"],default="")
+
+def analyst(decide=None, fault=None):
+    log = []
+    status, text, obs = investigate("withdrawal", decide, log.append)
+    if status != "draft":
+        raise ValueError(f"Справка аналитика не сформирована. {text}")
+    data = obs["ledger"]
+    summary = {
+        "requested": obs["cabinet"]["registered_rub"],
+        "paid": data["debited_rub"],
+        "ids": data["entry_ids"][:],
+    }
+    # Искажения моделируют ошибки передачи между исполнителями, база остаётся прежней.
+    if fault == "duplicate":
+        summary["ids"] *= 2
+        summary["paid"] *= 2
+    elif fault == "amount":
+        summary["requested"] += 5000
+    elif fault == "identity":
+        summary["ids"][-1] = summary["ids"][0]
+    return summary, log
+
+
+def reviewer(ask=None):
+    rows, reference = independent()
+    if ask is None:
+        return reference, reference
+    prompt = """Проверьте LK-1042 независимо. Поля каждой строки: сумма поручения (повторяется),
+номер проводки, вид, статус, сумма проводки. Для вывода учитывайте ровно один раз
+каждую проводку withdrawal со статусом posted. Верните единственный объект JSON в одну
+строку. requested — сумма поручения, paid — сумма списания, ids — номера включённых
+проводок по возрастанию. Суммы в целых рублях. Данные. """ + compact(
+        rows
+    )
+    item = rag.decode_json(ask(prompt))
+    if (
+        type(item) is not dict
+        or set(item) != {"requested", "paid", "ids"}
+        or any(type(item[k]) is not int for k in ("requested", "paid"))
+        or type(item["ids"]) is not list
+        or not all(type(i) is int for i in item["ids"])
+    ):
+        raise ValueError("Ответ ревизора не соответствует схеме")
+    return item, reference
+
+
+def compare(first, second, reference):
+    return {
+        "analyst": first,
+        "reviewer": second,
+        "control": reference,
+        "differences": [
+            k for k in reference if not first[k] == second[k] == reference[k]
+        ],
+        "status": "draft" if first == second == reference else "handoff",
+    }
+
+
+def run(fault=None, manual_mode=False, model=None):
+    ask = decide = None
+    if model:
+        ask = lambda p: model_text(model, p, SHAPE_REVIEW)
+        decide = lambda p: model_text(model, p, SHAPE)
+    if manual_mode:
+        # В ручном режиме ревизор начинает первым и не видит расчёта аналитика.
+        print("Ревизор. Откройте новый чат.")
+        second, reference = reviewer(manual)
+        print("Аналитик. Откройте другой чат.")
+        first, log = analyst(manual, fault)
+    else:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            author = pool.submit(analyst, decide, fault)
+            audit = pool.submit(reviewer, ask)
+            first, log = author.result()
+            second, reference = audit.result()
+    return {"fault": fault, "trace": log, **compare(first, second, reference)}
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--fault", choices=["duplicate", "amount", "identity"])
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--manual", action="store_true")
+    mode.add_argument("--ollama", metavar="MODEL")
+    args = parser.parse_args()
     try:
-        run(parser.parse_args().fault)
-    except ValueError as e:
-        raise SystemExit(f"Публикация заблокирована. {e}")
+        print(compact(run(args.fault, args.manual, args.ollama)))
+    except (
+        ValueError,
+        OSError,
+        sqlite3.Error,
+        EOFError,
+        HTTPException,
+        KeyError,
+        RecursionError,
+    ) as exc:
+        parser.error(f"Технический отказ или незавершённая сверка. {exc}")

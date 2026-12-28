@@ -2,6 +2,11 @@
 
 import json
 import unittest
+from unittest.mock import patch
+from contextlib import redirect_stdout
+from io import StringIO
+from urllib.request import build_opener, ProxyHandler
+from urllib.parse import urlsplit
 
 import cabinet
 
@@ -33,6 +38,24 @@ class Integration(unittest.TestCase):
         self.assertEqual(
             cabinet.request(self.port, "GET", cabinet.STATUS + "9")[0], 404
         )
+
+    def test_browser_mode(self):
+        out = StringIO()
+
+        def confirm(_):
+            address = out.getvalue().splitlines()[0]
+            self.assertEqual(urlsplit(address).hostname, "127.0.0.1")
+            self.assertEqual(urlsplit(address).path, cabinet.STATUS)
+            with build_opener(ProxyHandler({})).open(address, timeout=3) as response:
+                self.assertEqual(response.status, 200)
+                self.assertEqual(json.load(response)["request_id"], "LK-1042")
+            self.assertIn(cabinet.CHECK, out.getvalue())
+            return ""
+
+        with patch("sys.argv", ["cabinet.py", "--serve"]), patch(
+            "builtins.input", confirm
+        ), redirect_stdout(out):
+            cabinet.main()
 
     def test_parse_and_shape(self):
         for text in ('{"items":', '{"items":[],"items":[]}'):

@@ -328,7 +328,12 @@ with sync_playwright() as pw:
     test(
         "$('.sheet .prompt').innerText.includes('n_orders') && $('.chatHelp .prose').textContent.includes('withdrawals.py')"
     )
-    test("$('main article h2').textContent==='Расследование вывода денег в QORT'")
+    test(
+        "$('main article h2').textContent.includes('первый запрос') && $('main article').textContent.includes('Расследование вывода денег в QORT')"
+    )
+    page.get_by_role("button", name="Подключения и разбор ошибок").click()
+    test("$('#dialogTitle').textContent==='CONNECTIONS.md'")
+    page.keyboard.press("Escape")
 
     def ledger():
         return page.locator("#ledger td").evaluate_all(
@@ -358,15 +363,31 @@ with sync_playwright() as pw:
     page.locator("#s1").fill("1")
     test("!contextOut.includes('roles.md#1') && contextOut.includes('ticket.md#1')")
     go("c10/lab")
-    test(
-        "$('#result').innerText.includes('Ива 850') && !$('#result').innerText.includes('Маяк')"
-    )
-    page.locator("#csvOption").uncheck()
-    test("$('#result').innerText.includes('Маяк 600')")
-    page.locator("#s1").fill("13")
-    test(
-        "$('#result').innerText.includes('Порт') && !$('#result').innerText.includes('Ива')"
-    )
+    page.locator(".otherCase > summary").click()
+    page.locator(".otherCase details summary").click()
+    test("$('.otherCase details').innerText.includes('80 000')")
+
+    def step(tool, key, expected):
+        page.select_option("#agentTool", tool)
+        page.select_option("#agentKey", label=key)
+        page.click("#agentRun")
+        assert expected in page.inner_text("#result"), page.inner_text("#result")
+
+    step("cabinet", "LK-1043", "Отказ до вызова")
+    test("!$('#agentTrace').children.length")
+    step("cabinet", "LK-1042", "часть сведений")
+    step("cabinet", "LK-1042", "Повтор отклонён")
+    step("ledger", "LK-1042", "4 000")
+    test("$('#agentRun').disabled && $('#agentTrace').children.length===2")
+    page.select_option("#agentCase", "bank")
+    step("ledger", "LK-1042", "часть сведений")
+    step("cabinet", "LK-1042", "Передать человеку")
+    page.select_option("#agentCase", "access")
+    step("permissions", "Обзор", "Сначала")
+    step("ticket", "Z-42", "часть сведений")
+    step("permissions", "Обзор", "нельзя")
+    page.click("#agentReset")
+    test("!$('#agentRun').disabled && !$('#agentTrace').children.length")
     go("c7/lab")
     page.locator(".work .copy").nth(3).click()
     test("$('#retrieved').children.length===0")

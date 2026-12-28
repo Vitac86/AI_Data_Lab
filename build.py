@@ -306,6 +306,12 @@ def markdown(c):
         + c["answer"]
         + "\n\n## Перенос\n\n"
         + c["transfer"]
+        + "\n\n## Ещё одна задача · "
+        + c["practice"]["heading"]
+        + "\n\n"
+        + c["practice"]["task"]
+        + "\n\n### Для сверки после попытки\n\n"
+        + c["practice"]["solution"]
         + "\n\n## Самопроверка\n\n"
         + "".join(
             f"**{q['q']}**\n\n"

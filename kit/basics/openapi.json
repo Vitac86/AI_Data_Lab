@@ -1,0 +1,23 @@
+{
+  "openapi": "3.0.3",
+  "info": {"title": "Учебный кабинет · описание метода для разбора", "version": "1.0"},
+  "components": {"securitySchemes": {"sample": {"type": "http", "scheme": "basic"}}},
+  "security": [{"sample": []}],
+  "paths": {
+    "/example/requests/{id}": {
+      "get": {
+        "parameters": [{"name":"id","required":true,"in":"path","schema":{"type":"integer"}}],
+        "responses": {
+          "200": {
+            "description": "Одна учебная заявка",
+            "content": {"application/json": {"schema": {
+              "type":"object","properties":{"claim":{"type":"object","properties":{
+                "id":{"type":"integer"},"status":{"type":"string"},"partially_completed":{"type":"boolean"}
+              }}}
+            }}}
+          }
+        }
+      }
+    }
+  }
+}
