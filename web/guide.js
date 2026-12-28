@@ -2,7 +2,7 @@
 function guideHeader(){
   const pages=[['chat','ChatGPT без API'],['setup','Python и файлы'],['setup/plan','Программа']]
   const path=mode==='chat'?'chat':tab==='plan'?'setup/plan':'setup'
-  return `<div class="c-head guideHead"><h1>Подготовка к курсу</h1></div>
+  return `<div class="c-head guideHead">${headingWithTerms('Материалы')}<h1>Подготовка к курсу</h1></div>
     <nav class="tabs guideTabs" aria-label="Подготовка к курсу">${pages.map(([h,label])=>
     `<a href="#${h}" ${path===h?'class="active" aria-current="page"':''}>${label}</a>`).join('')}</nav>`
 }
@@ -33,7 +33,7 @@ function chat(){
   const focus=/^(?:[1-9]|1[0-3])$/.test(tab)
   const n=focus?Number(tab):state.study==='project'?13:state.last
   return `<div class="read guide">${guideHeader()}
-    <p class="lead">Для введения хватит браузера. Все 12 глав и итоговый проект можно пройти с ChatGPT и Python без платного API.</p>
+    <p class="lead">Для введения хватит браузера. Все главы и проект можно пройти с ChatGPT и Python без платного программного интерфейса (API).</p>
     <div class="ctas">${studyLink(true)}${download()}</div>
     <article class="chatText">
       <h2>Как работать с чатом</h2>
@@ -43,7 +43,7 @@ function chat(){
         <li><b>Проверьте ответ.</b> Сопоставьте его с документами, расчётом или результатом программы. Сохраните вывод в рабочей записи.</li>
       </ol>
       <aside class="guideRag"><b>Нужна ли Ollama для RAG?</b>
-        Учебник умеет искать по документам прямо в браузере. Ответ по найденным фрагментам можно получить в ChatGPT. Для полностью локального ответа в главе 9 используем Ollama и модель Qwen.
+        RAG (Retrieval-Augmented Generation) — это ответ с опорой на найденные источники. Учебник найдёт условия выплаты купона прямо в браузере. Для ответа можно скопировать найденные абзацы в ChatGPT. Для полностью локального ответа в главе 9 используем Ollama и модель Qwen.
         <div class="line"><button onclick="tryRetrieval()">Попробовать без установки</button>
         <button onclick="revealGuide('ollamaHelp')">Сравнить режимы ↓</button></div></aside>
       <h2>Пошаговые инструкции</h2>
@@ -85,7 +85,7 @@ function setup(){
     ${plan?'':`<p class="lead">Скачайте практикум, если у вас только HTML. В полном архиве курса файлы для Python уже есть.</p>
       <div class="ctas">${download()}${returnLink()}</div>`}
     <article class="prose">${freshDoc(plan?'SYLLABUS.md':'README.md')}</article>
-    ${details("Что изменилось в редакции 1.4",data.md['REVIEW.md'])}
-    <div class="panel"><h3>Справка по разделам</h3>${showfiles(["CHAT.md","SYLLABUS.md","REVIEW.md",...libs.map(k=>k+"/README.md"),"agents/FIELD_NOTES.md","project/PROTOCOL.md"])}</div>
+    ${details("Что изменилось в редакции 1.5",data.md['REVIEW.md'])}
+    <div class="panel"><h3>Справка по разделам</h3>${showfiles(["ABBREVIATIONS.md","CHAT.md","SYLLABUS.md","REVIEW.md",...libs.map(k=>k+"/README.md"),"agents/FIELD_NOTES.md","project/PROTOCOL.md"])}</div>
     <div class="end"><a href="#chat">ChatGPT без API</a>${studyLink(true)}</div></div>`
 }

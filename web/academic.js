@@ -46,7 +46,7 @@ function evaluateTask(){
  const t=state.tasks[cur-1]
  if(!filledTask(t)){$('#taskmsg').textContent='Нужны два числа и письменное обоснование.';return}
  if(!t.first)t.first={values:[...t.values],proof:t.proof}
- t.checked=true;refreshTabs();$('#analysis').innerHTML=taskReport(cur);$('#analysis').scrollIntoView()
+ t.checked=true;refreshTabs();$('#analysis').innerHTML=taskReport(cur);annotateTerms(['#analysis .prose']);$('#analysis').scrollIntoView()
 }
 function markTask(i,on){
  state.tasks[cur-1].marks[i]=on;refreshTabs();$('#taskstate').textContent=taskStatus(cur)

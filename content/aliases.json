@@ -87,7 +87,8 @@
     "F1",
     "f1-score",
     "мера F1",
-    "F₁"
+    "F₁",
+    "F1 score"
   ],
   "Утечка данных": [
     "Утечка данных",
@@ -183,7 +184,8 @@
   ],
   "BM25": [
     "BM25",
-    "Okapi BM25"
+    "Okapi BM25",
+    "Best Match 25"
   ],
   "Top-k": [
     "Top-k",
@@ -211,7 +213,8 @@
     "MRR@5",
     "MRR@10",
     "MRR",
-    "средний обратный ранг"
+    "средний обратный ранг",
+    "Mean Reciprocal Rank"
   ],
   "Эмбеддинг": [
     "Эмбеддинг",
@@ -481,7 +484,8 @@
     "искусственного интеллекта",
     "искусственным интеллектом",
     "ИИ",
-    "AI"
+    "AI",
+    "Artificial Intelligence"
   ],
   "Машинное обучение": [
     "Машинное обучение",
@@ -816,7 +820,8 @@
     "наборе для настройки",
     "выборка для настройки",
     "выборке для настройки",
-    "выборки для настройки"
+    "выборки для настройки",
+    "Development set"
   ],
   "TP · верное срабатывание": [
     "TP · верное срабатывание",
@@ -864,10 +869,12 @@
     "McNemar"
   ],
   "HTTP": [
-    "HTTP"
+    "HTTP",
+    "Hypertext Transfer Protocol"
   ],
   "JSON": [
-    "JSON"
+    "JSON",
+    "JavaScript Object Notation"
   ],
   "Контракт данных": [
     "Контракт данных",
@@ -954,14 +961,15 @@
     "агрегации",
     "агрегацию",
     "агрегатные функции",
-    "агрегатная функция",
-    "GROUP BY"
+    "агрегатная функция"
   ],
   "ISS Московской биржи": [
     "ISS Московской биржи",
     "ISS",
     "информационно-статистический сервер",
-    "информационно-статистического сервера"
+    "информационно-статистического сервера",
+    "Information Statistics Server",
+    "ИСС"
   ],
   "Ранжирование": [
     "Ранжирование",
@@ -1020,5 +1028,268 @@
     "топологическая сортировка",
     "топологической сортировки",
     "topological order"
+  ],
+  "GPT": [
+    "GPT",
+    "Generative Pre-trained Transformer",
+    "ChatGPT"
+  ],
+  "HTML": [
+    "HTML",
+    "HyperText Markup Language"
+  ],
+  "ZIP": [
+    "ZIP",
+    "Формат архивов"
+  ],
+  "VS Code": [
+    "VS Code",
+    "Visual Studio Code"
+  ],
+  "IDE": [
+    "IDE",
+    "Integrated Development Environment"
+  ],
+  "ПО": [
+    "ПО",
+    "Программное обеспечение"
+  ],
+  "PDF": [
+    "PDF",
+    "Portable Document Format"
+  ],
+  "ID": [
+    "ID",
+    "Identifier"
+  ],
+  "UTF-8": [
+    "UTF-8",
+    "Unicode Transformation Format, 8-bit",
+    "UTF‑8"
+  ],
+  "UTF-16": [
+    "UTF-16",
+    "Unicode Transformation Format, 16-bit",
+    "UTF‑16"
+  ],
+  "BOM": [
+    "BOM",
+    "Byte Order Mark"
+  ],
+  "JSONL": [
+    "JSONL",
+    "JSON Lines"
+  ],
+  "RFC": [
+    "RFC",
+    "Request for Comments"
+  ],
+  "NaN": [
+    "NaN",
+    "Not a Number"
+  ],
+  "GET": [
+    "GET",
+    "Метод HTTP для чтения"
+  ],
+  "POST": [
+    "POST",
+    "Метод HTTP для передачи данных на обработку"
+  ],
+  "CSV": [
+    "CSV",
+    "Comma-Separated Values"
+  ],
+  "SVG": [
+    "SVG",
+    "Scalable Vector Graphics"
+  ],
+  "БД": [
+    "БД",
+    "База данных"
+  ],
+  "СУБД": [
+    "СУБД",
+    "Система управления базами данных"
+  ],
+  "MOEX": [
+    "MOEX",
+    "Moscow Exchange"
+  ],
+  "IMOEX": [
+    "IMOEX",
+    "Код Индекса МосБиржи"
+  ],
+  "SNDX": [
+    "SNDX",
+    "Код режима для индексов"
+  ],
+  "SECID": [
+    "SECID",
+    "Security Identifier"
+  ],
+  "TRADEDATE": [
+    "TRADEDATE",
+    "Trade Date"
+  ],
+  "CLOSE": [
+    "CLOSE",
+    "Цена или значение на закрытии"
+  ],
+  "URL": [
+    "URL",
+    "Uniform Resource Locator"
+  ],
+  "TLS": [
+    "TLS",
+    "Transport Layer Security"
+  ],
+  "FRED": [
+    "FRED",
+    "Federal Reserve Economic Data"
+  ],
+  "ISO": [
+    "ISO",
+    "International Organization for Standardization"
+  ],
+  "TF": [
+    "TF",
+    "Term Frequency"
+  ],
+  "DF": [
+    "DF",
+    "Document Frequency"
+  ],
+  "RR": [
+    "RR",
+    "Reciprocal Rank"
+  ],
+  "BAAI": [
+    "BAAI",
+    "Beijing Academy of Artificial Intelligence"
+  ],
+  "BGE": [
+    "BGE",
+    "BAAI General Embeddings"
+  ],
+  "BGE-M3": [
+    "BGE-M3",
+    "BAAI General Embeddings, M3",
+    "BGE‑M3"
+  ],
+  "HNSW": [
+    "HNSW",
+    "Hierarchical Navigable Small World"
+  ],
+  "КиБ": [
+    "КиБ",
+    "Кибибайт"
+  ],
+  "МиБ": [
+    "МиБ",
+    "Мебибайт",
+    "MiB"
+  ],
+  "МБ": [
+    "МБ",
+    "Мегабайт",
+    "MB"
+  ],
+  "ГБ": [
+    "ГБ",
+    "Гигабайт",
+    "GB"
+  ],
+  "OWASP": [
+    "OWASP",
+    "Open Worldwide Application Security Project"
+  ],
+  "LLM01": [
+    "LLM01",
+    "Обозначение первого риска в списке OWASP для языковых моделей"
+  ],
+  "MAST": [
+    "MAST",
+    "Multi-Agent System Failure Taxonomy"
+  ],
+  "FEVER": [
+    "FEVER",
+    "Fact Extraction and VERification"
+  ],
+  "ГГГГ-ММ-ДД": [
+    "ГГГГ-ММ-ДД",
+    "Год, месяц, день"
+  ],
+  "INDEX": [
+    "INDEX",
+    "Смещение первой строки страницы"
+  ],
+  "TOTAL": [
+    "TOTAL",
+    "Общее число строк"
+  ],
+  "PAGESIZE": [
+    "PAGESIZE",
+    "Page Size"
+  ],
+  "NLP": [
+    "NLP",
+    "Natural Language Processing"
+  ],
+  "DPR": [
+    "DPR",
+    "Dense Passage Retrieval"
+  ],
+  "IP": [
+    "IP",
+    "Inner Product"
+  ],
+  "FAQ": [
+    "FAQ",
+    "Frequently Asked Questions"
+  ],
+  "ReAct": [
+    "ReAct",
+    "Reasoning and Acting"
+  ],
+  "SELECT": [
+    "SELECT",
+    "Выбор данных"
+  ],
+  "FROM": [
+    "FROM",
+    "Источник данных"
+  ],
+  "WHERE": [
+    "WHERE",
+    "Отбор строк"
+  ],
+  "COUNT": [
+    "COUNT",
+    "Подсчёт"
+  ],
+  "SUM": [
+    "SUM",
+    "Суммирование"
+  ],
+  "DISTINCT": [
+    "DISTINCT",
+    "Исключение повторов"
+  ],
+  "WITH": [
+    "WITH",
+    "Именованные промежуточные результаты"
+  ],
+  "COALESCE": [
+    "COALESCE",
+    "Первое значение, отличное от NULL"
+  ],
+  "UNION ALL": [
+    "UNION ALL",
+    "Объединение строк без удаления повторов"
+  ],
+  "GROUP BY": [
+    "GROUP BY",
+    "Группировка"
   ]
 }

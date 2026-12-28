@@ -20,7 +20,7 @@ with zipfile.ZipFile(out / "AI_Data_Lab.zip") as ar:
         ).read_text(encoding="utf-8-sig"), rel
     # Include the HTML widget templates and every Markdown / CLI copy of the lessons.
     obsolete = re.compile(
-        r"\b(?:музе[яеюйив]\w*|билет\w*|достав[ко]\w*|конференци\w*)\b"
+        r"\b(?:музе[яеюйив]\w*|билет\w*|достав[ко]\w*|конференци\w*(?!\w| по машинному обучению))\b"
         r"|museum\.sql|(?:orders|delivery|rooms)\.py|deliveries\.csv|reservation_[AB]\.txt"
         r"|(?:pickup(?:_old)?|locker|repair|observations)\.(?:md|txt|csv)\b",
         re.IGNORECASE,
@@ -55,6 +55,23 @@ with zipfile.ZipFile(out / "AI_Data_Lab.zip") as ar:
             assert len(set(options)) == 3 and 0 <= correct < len(options)
     assert len(payload["aliases"]) == len(payload["gloss"]) >= 108
     assert all(payload["aliases"][t] and d for _, t, d in payload["gloss"])
+    guide = (P / "ABBREVIATIONS.md").read_text(encoding="utf-8")
+    assert guide == payload["files"]["ABBREVIATIONS.md"]
+    codes = set()
+    for _, title, explanation in payload["gloss"]:
+        if title in payload["abbreviations"]:
+            code, expansion = payload["abbreviations"][title]
+            assert code in payload["aliases"][title] and code not in codes
+            assert explanation.startswith(expansion + ". ") and explanation in guide
+            codes.add(code)
+    assert (
+        set(
+            "TP FP FN TN FPR F1 LLM HTTP JSON ID EDA CSV SQL ISS RAG BM25 MRR RRF IDF MCP DAG MAST".split()
+        )
+        <= codes
+    )
+    for full in ["True Positive", "False Positive", "False Negative", "True Negative"]:
+        assert full in C[1]["theory"]
     assert len(payload["chatSteps"]) == len(C) and all(payload["chatSteps"])
     assert "CHAT.md" in expected
     assert sum(c["hours"] for c in C) == 42

@@ -65,14 +65,14 @@ const pct=()=>Math.round(100*stepCount()/36);
 const download=()=>`<button class="btn alt" onclick="kit()">${I('download')} Скачать практикум</button>`;
 function home(){
  const resuming=state.study||state.intro.visited||pct()||state.last!==1
- return `<section class="hero">${data.mesh}<div class="kicker">Интерактивный учебник</div><h1>ИИ и анализ<br>данных</h1><p>Изучайте ИИ на&nbsp;примерах из&nbsp;финансов и&nbsp;инвестиций. Сверяйте сделки, проверяйте комиссии и&nbsp;настройте поиск по&nbsp;документам брокера.</p><div class="heroFacts"><span class="row">${I('book')}12 глав</span><span class="row">${I('clock')}42 ч + проект</span><span class="row">${I('science')}12 лабораторных</span></div><div class="ctas">${studyLink()}${download()}</div></section>
+ return `<section class="hero">${data.mesh}<div class="kicker">Интерактивный учебник</div><h1>ИИ и анализ<br>данных</h1><p>Изучайте искусственный интеллект на&nbsp;примерах из&nbsp;финансов и&nbsp;инвестиций. Сверьте сделки, проверьте комиссии и&nbsp;настройте поиск по&nbsp;документам брокера.</p><div class="heroFacts"><span class="row">${I('book')}12 глав</span><span class="row">${I('clock')}42 ч + проект</span><span class="row">${I('science')}12 лабораторных</span></div><div class="ctas">${studyLink()}${download()}</div></section>
  <div class="gettingStarted"><div>${I('book')} <span>${resuming?'Мои занятия':'Введение с нуля'}<small>${resuming?'Введение '+introCount()+'/6 · Главы '+total()+'/12 · Задачи '+fullCount()+'/12':'6 уроков · 60–90 минут · Без установки программ'}</small></span></div>
  <div>${resuming?'<a href="#notes">Мой прогресс</a>':'<a href="#c1">Сразу к главе 1</a>'}<a href="#chat">ChatGPT без API</a></div></div>
  <div class="split section"><h2>Программа курса</h2><span class="small">${total()} из 12 глав завершено</span></div>
  <div class="grid">${titles.map((t,i)=>`<section class="unit"><div class="top"><div class="stamp">${I(['book','bars','layers','nodes'][i])}</div><div><div class="kicker">Раздел ${['I','II','III','IV'][i]} · ${C.slice(i*3,i*3+3).reduce((a,c)=>a+c.hours,0)} ч</div><h3>${t}</h3></div></div>${C.slice(i*3,i*3+3).map(c=>`<a class="lesson" href="#c${c.id}"><span class="num">${num(c.id)}</span>${names[c.id-1]}<small>${c.hours} ч</small>${I(done(c.id)?'check':'chev')}</a>`).join('')}</section>`).join('')}</div>
  <div class="panel split"><div><div class="kicker">8–12 часов</div><h3 style="margin:5px 0">Итоговый проект</h3><div class="small">Проверьте лимиты на покупку бумаг в двух портфелях или предложите свой пример.</div></div><a class="btn alt" href="#project">Выбрать тему ${I('arrow')}</a></div>
  <div class="section"><h2>Как проходить курс</h2></div><div class="prose"><p>Совмещаете учёбу с работой? Возьмите одну главу в неделю. Сначала сделайте прогноз сами, затем проверьте ответ модели и запишите первое расхождение. Часы включают практику и разбор ошибок.</p><p>После каждой лекции есть семинар с дополнительным разбором. В каждой главе три отметки. Первые две вы ставите после чтения и выполнения задания. Третья появляется за три верных ответа на тест. Повторять можно без ограничений. Отдельно решите 12 расчётных задач с обоснованием и защитите проект. Во введении счётчик показывает пройденные уроки. В главах он показывает долю выполненных шагов из 36. Для оценки подготовки откройте <a href="#setup/plan">программу и критерии</a>.</p><p>Короткий маршрут к локальному поиску проходит через главы <a href="#c1">1</a>, <a href="#c3">3</a>, <a href="#c7">7</a>, <a href="#c8">8</a> и <a href="#c9">9</a>. Для работы с таблицами начните с <a href="#c4">раздела II</a>. Если нужен код, откройте вкладку «Файлы» или распакуйте практикум.</p></div>
- <p class="small" style="margin-top:30px">Авторская программа для самостоятельной работы · <button class="rev" onclick="viewFile(filekeys.indexOf('REVIEW.md'))">Что изменилось в редакции 1.4</button> · Декабрь 2026 г. · Учебные данные синтетические. <a href="#notes">Сохранить прогресс</a></p>`
+ <p class="small" style="margin-top:30px">Авторская программа для самостоятельной работы · <button class="rev" onclick="viewFile(filekeys.indexOf('REVIEW.md'))">Что изменилось в редакции 1.5</button> · Декабрь 2026 г. · Учебные данные синтетические. <a href="#notes">Сохранить прогресс</a></p>`
 }
 function pop(title,s){
  const d=$('#modal'); d.setAttribute('aria-labelledby','dialogTitle');d.innerHTML=`<div class="split"><h3 id="dialogTitle">${esc(title)}</h3>${iconBtn('close','Закрыть',"document.querySelector('dialog').close()")}</div>`+s;
@@ -118,7 +118,7 @@ function end(c,field,label,next){
 }
 function lesson(){
  let c=active,n=c.id,i=sectionFor(n)
- let s=`<div class="read chapter"><div class="c-head ${tab==='read'?'':'compact'}"><div class="kicker">Глава ${num(n)} · ${c.hours} ч</div><h1>${c.title}</h1>${tab==='read'?' <p class="lead">'+c.intro+'</p>':''}</div>${tabs()}`
+ let s=`<div class="read chapter"><div class="c-head ${tab==='read'?'':'compact'}">${headingWithTerms(`Глава ${num(n)} · ${c.hours} ч`)}<h1>${c.title}</h1>${tab==='read'?' <p class="lead">'+c.intro+'</p>':''}</div>${tabs()}`
  if(tab==='files'||tab==='refs')s+=returnLink()
  if(tab==='read')s+=`<div class="lectureTools">${outline(c)}<div class="jumpbar"><button onclick="let x=$('main article + details');x.open=true;x.querySelector('summary').focus({preventScroll:true});x.scrollIntoView()">Семинар ↓</button></div></div>${termPanel(true)}<article class="prose">${c.theory}</article>${details('Семинар · '+c.seminarTitle,c.seminar)}${details('Термины главы',defs(data.gloss.filter(x=>+x[0]===n)))}${end(c,'read','Лекция прочитана','lab')}${memo(n)}`;
  if(tab==='lab')s+=`<div class="jumpbar labJumps"><button onclick="jumpTo('.work')">Опыт в браузере ↓</button><button onclick="jumpTo('.desk')">Запись и разбор ↓</button><a href="#setup">Подготовка</a></div>
@@ -144,9 +144,9 @@ function quiz(){
  return `<section class="test"><div class="kicker">Вопрос ${j+1}</div><h3>${esc(q.q)}</h3>${q.options.map((o,k)=>`<button id="q${j}a${k}" class="opt ${k===a?(ok?'right':'wrong'):''}" aria-pressed="${k===a}" onclick="answer(${j},${k})"><b>${'АБВГ'[k]}</b>${esc(o)}</button>`).join('')}${a<0?'':`<div class="reason ${ok?'right':'wrong'}"><strong>${ok?'Верно.':'Попробуйте ещё раз.'}</strong> ${esc(q.why)}</div>`}</section>`
  }).join('')+`<div class="small" aria-live="polite">${done(n)?(taskDone(n)?'Основные шаги и задача пройдены.':'Лекция, практика и тест пройдены. Расчётная задача учитывается отдельно.'):v===3?'Тест пройден. Проверьте отметки в конце лекции и практикума.':'Ответ можно изменить. Отметка за тест появится при трёх верных ответах.'}</div><div class="end"><a href="#c${n}/lab">К практике</a><a class="btn" href="#c${n}/task">${taskDone(n)?'Посмотреть решение':'Решить задачу'} ${I('arrow')}</a></div>`
 }
-function answer(j,k){if(j<0)state.items[cur].answers=[-1,-1,-1];else state.items[cur].answers[j]=k;refreshTabs();$('#quiz').innerHTML=quiz();if(j>=0)$('#q'+j+'a'+k).focus({preventScroll:true});else $('#quiz .copy').focus({preventScroll:true})}
+function answer(j,k){if(j<0)state.items[cur].answers=[-1,-1,-1];else state.items[cur].answers[j]=k;refreshTabs();$('#quiz').innerHTML=quiz();annotateTerms(['#quiz .test']);if(j>=0)$('#q'+j+'a'+k).focus({preventScroll:true});else $('#quiz .copy').focus({preventScroll:true})}
 
-function head(k,t,p){return `<div class="c-head"><div class="kicker">${k}</div><h1>${t}</h1><p class="lead">${p}</p></div>`}
+function head(k,t,p){return `<div class="c-head">${headingWithTerms(k)}<h1>${t}</h1><p class="lead">${p}</p></div>`}
 const defs=arr=>arr.map(([n,t,d])=>`<div class="ref"><a href="#c${+n}">${esc(t)}<small>${n}</small></a><p>${esc(d)}</p></div>`).join('');
 function books(){
  const gl=tab==='terms',extra=tab==='external';
@@ -194,7 +194,7 @@ function updateRubric(commit=true){
  if(commit&&t<70){state.project=false;$('#finished').checked=false}$('#finished').disabled=t<70;save()
 }
 function project(){
- return `<div class="read"><div class="kicker">Самостоятельное исследование · 8–12 ч</div><div class="ctas" style="margin:15px 0 25px">${download()}<button class="btn alt" onclick="viewFile(filekeys.indexOf('project/review.md'))">Шаблон отчёта</button></div>
+ return `<div class="read">${headingWithTerms('Самостоятельное исследование · 8–12 ч')}<div class="ctas" style="margin:15px 0 25px">${download()}<button class="btn alt" onclick="viewFile(filekeys.indexOf('project/review.md'))">Шаблон отчёта</button></div>
  <article class="prose">${data.md['project/brief.md']}</article>
  <div class="panel"><h3>Материалы проекта</h3>${showfiles(filekeys.filter(t=>t.startsWith('project/')&&!/solution|reference|brief/.test(t)))}</div>
  ${details("Протокол парного сравнения",data.md["project/PROTOCOL.md"])}${details("Как выставлять баллы",data.md["project/RUBRIC.md"])}${details('Сверка после собственной попытки',data.md['project/solution.md'])}

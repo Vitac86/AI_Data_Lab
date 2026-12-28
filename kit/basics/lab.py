@@ -28,7 +28,7 @@ def read(path):
     with Path(path).open('rb') as src:
         body = src.read(LIMIT+1)
     if len(body) > LIMIT:
-        raise ValueError('Файл превышает лимит 256 КиБ.')
+        raise ValueError('Файл превышает лимит 256 КиБ (262 144 байта).')
     return body.decode('utf-8-sig').strip(' \r\n\t')
 
 
@@ -80,7 +80,7 @@ def check_facts(labels):
 def score(pred, split):
     gold = GOLD[split]
     if type(pred) is not dict or set(pred) != set(gold):
-        raise ValueError('Ответ должен быть объектом с точным набором ID из выбранной выборки.')
+        raise ValueError('Ответ должен быть объектом с точным набором идентификаторов сообщений из выбранной выборки.')
     if any(type(x) is not int or x not in (0, 1) for x in pred.values()):
         raise ValueError('Метки должны быть целыми числами 0 или 1.')
     tp = sum(gold[k] == pred[k] == 1 for k in gold)
@@ -168,7 +168,7 @@ def infer(case, model):
     finally:
         conn.close()
     if len(raw) > LIMIT:
-        raise ValueError('Ответ API превышает 256 КиБ.')
+        raise ValueError('Ответ сервера превышает 256 КиБ (262 144 байта).')
     data = parse(raw.decode('utf-8'))
     if (type(data) is not dict or 'error' in data or data.get('done') is not True
             or data.get('done_reason', 'stop') != 'stop'):

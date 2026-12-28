@@ -60,7 +60,7 @@ function introAnswer(i,j,k){
   if(j===-1)state.intro.answers[i]=[-1,-1]
   else state.intro.answers[i][j]=k
   save()
-  sidebar();$('#introCheck').innerHTML=introQuiz(i)
+  sidebar();$('#introCheck').innerHTML=introQuiz(i);annotateTerms(['#introCheck .test'])
   $('.miniSteps').outerHTML=introNav(i)
   if(j>=0)$('#ic'+j+k).focus({preventScroll:true})
   else $('#introCheck .copy').focus({preventScroll:true})
@@ -76,8 +76,8 @@ function weightOutput(w){
   return rows+`<p class="calcSum">Общая ошибка · ${error} мин</p><p class="small">${error?(w>3?'Прогноз выше наблюдений. Попробуйте уменьшить параметр.':'Прогноз ниже наблюдений. Попробуйте увеличить параметр.'):'Оба прогноза совпали с наблюдениями. Сравните с новым днём ниже.'}</p>`
 }
 function weightDemo(){
-  return playBox('tryWeight','Опыт · Обучение','При каком числе общая ошибка минимальна?',
-    `<label>Время на сообщение · <b id="weightLabel">2 мин</b>
+  return playBox('tryWeight','Опыт · Обучение','Сколько минут занимает разбор обращения к брокеру?',
+    `<label>Минут на вопрос о комиссии · <b id="weightLabel">2 мин</b>
     <input type="range" min="1" max="5" value="2" step="1" oninput="$('#weightLabel').textContent=this.value+' мин';$('#weightOut').innerHTML=weightOutput(+this.value)"></label>
     <div id="weightOut" aria-live="polite">${weightOutput(2)}</div>`)
 }

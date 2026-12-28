@@ -63,14 +63,14 @@ with sync_playwright() as pw:
     page.locator("#side a[href='#chat']").click()
     page.wait_for_selector(".guide")
     test("state.study==='c3/lab' && $('#side [aria-current=page]').hash==='#chat'")
-    page.locator(".guideRag button").first.click()
+    page.locator(".guideRag .line button").first.click()
     page.wait_for_selector("dialog[open] .work")
     test("contextOut.includes('reports.md#1') && $$('#retrieved .rhit').length===1")
     page.locator("dialog .work .tools button").nth(1).click()
     test("contextOut.includes('trading.txt#1') && $('#query').value.includes('E-17')")
     page.keyboard.press("Escape")
     test("state.study==='c3/lab' && !$('#modal').open")
-    page.locator(".guideRag button").last.click()
+    page.locator(".guideRag .line button").last.click()
     test(
         "$('#ollamaHelp details').open && $('#ollamaHelp').innerText.includes('qwen2.5:3b')"
     )
@@ -226,7 +226,14 @@ with sync_playwright() as pw:
         expected = (
             Path("content/kit-files.txt").read_text(encoding="utf-8").splitlines()
         )
-        assert sorted(ar.namelist()) == ["AI_Practice/" + rel for rel in expected]
+        assert sorted(ar.namelist()) == sorted(
+            "AI_Practice/" + rel for rel in [*expected, "ABBREVIATIONS.md"]
+        )
+        reference = ar.read("AI_Practice/ABBREVIATIONS.md").decode("utf-8")
+        assert (
+            "True Positive" in reference
+            and "Retrieval-Augmented Generation" in reference
+        )
         for rel in expected:
             assert ar.read("AI_Practice/" + rel).decode("utf-8") == (
                 Path("kit") / rel
@@ -264,6 +271,52 @@ with sync_playwright() as pw:
         page.locator("#jsonDemo").fill(wrong)
         page.locator(".work button").click()
         test("$('#result').textContent.includes('нарушена')")
+    # Start directly from a chapter. Definitions must not rely on having read chapter 1.
+    go("c2/read")
+    for code, full in [
+        ("TP", "True Positive"),
+        ("FP", "False Positive"),
+        ("FN", "False Negative"),
+        ("TN", "True Negative"),
+        ("FPR", "False Positive Rate"),
+    ]:
+        trigger = page.locator(f'main article button[data-term^="{code} ·"]').first
+        assert full in trigger.get_attribute("title")
+        trigger.click()
+        assert page.locator(".dictionaryCard .fullName").inner_text() == full
+        page.keyboard.press("Escape")
+    assert (
+        "TP = 3"
+        in page.locator("main article table").filter(has_text="FN = 1").inner_text()
+    )
+    page.locator(".termHelp input").uncheck()
+    page.locator(".shortHelp").click()
+    test(
+        "!$('.termWord') && $('#shortItems section h4').innerText.toLowerCase().includes('02')"
+    )
+    for term, expected in [
+        ("TP", "True Positive"),
+        ("false negative", "FN"),
+        ("исс", "Information Statistics Server"),
+        ("RRF", "Reciprocal Rank Fusion"),
+        ("MCP", "Model Context Protocol"),
+        ("BGE-M3", "BAAI General Embedding"),
+    ]:
+        page.locator("#shortQuery").fill(term)
+        assert expected in page.locator(".shortEntry:visible").inner_text()
+    page.locator("#shortQuery").fill("____неизвестно____")
+    test("!$('#noShort').hidden")
+    page.keyboard.press("Escape")
+    page.locator(".termHelp input").check()
+    go("c2/lab")
+    test(
+        "$('.sheet .prompt').textContent===active.prompt && !$('.sheet .prompt button')"
+    )
+    test(
+        "$('#result').textContent.includes('0,667') && $('#result').textContent.includes('= 7.')"
+    )
+    go("c2/task")
+    test("!!$('.exercise .prose .termWord')")
     go("c4/lab")
     page.locator("#s1").fill("70")
     test(
@@ -429,6 +482,10 @@ with sync_playwright() as pw:
             test(
                 "$$('.tabs a').every(e=>e.getBoundingClientRect().right<=innerWidth+1&&e.getBoundingClientRect().left>=0)"
             )
+            if section.startswith("c") and section[1:2].isdigit():
+                test(
+                    "!!$('.shortHelp') && !$$('.termWord').some(e=>e.textContent==='по'||e.parentElement.closest('button,pre,code,textarea,label'))"
+                )
             if section.endswith("/read"):
                 test("!!$('main article .termWord')")
                 test(

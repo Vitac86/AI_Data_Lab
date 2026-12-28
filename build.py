@@ -160,17 +160,43 @@ for rel in (content / "kit-files.txt").read_text(encoding="utf-8").splitlines():
     ):
         raise ValueError(f"Invalid or repeated kit entry: {rel!r}")
     files[rel] = p.read_text(encoding="utf-8-sig")
-gloss = [
-    l.split("|")
-    for l in (content / "glossary.txt").read_text(encoding="utf-8").splitlines()
-    if l.strip()
-]
+# One source feeds the glossary, inline definitions and both offline archives.
+gloss, abbreviations = [], {}
+for line in (content / "glossary.txt").read_text(encoding="utf-8").splitlines():
+    if not line.strip():
+        continue
+    chapter, title, explanation, *short = line.split("|")
+    assert len(short) in (0, 2) and all([chapter, title, explanation, *short])
+    if short:
+        symbol, expansion = short
+        abbreviations[title] = short
+        explanation = f"{expansion}. {explanation}"
+    gloss.append([chapter, title, explanation])
 gloss.sort(key=lambda t: int(t[0]))
+reference = [
+    "# Сокращения и обозначения",
+    "В каждой записи приведены полное название и смысл в курсе. Для кодов биржи и имён методов дано назначение.",
+]
+for chapter, title, explanation in gloss:
+    if title in abbreviations:
+        symbol, expansion = abbreviations[title]
+        reference.append(f"**{symbol}** · {explanation} (глава {chapter})")
+assert "ABBREVIATIONS.md" not in files
+reference.extend([
+    "## Дополнительные источники",
+    "- [Google Developers. Метрики классификации](https://developers.google.com/machine-learning/crash-course/classification/accuracy-precision-recall)\n"
+    "- [Московская биржа. Интерфейс ISS](https://www.moex.com/a8531)\n"
+    "- [Московская биржа. Справочник запросов](https://docshub.moex.com/docs/protocols/ISS/developer_guide/reference_guide)\n"
+    "- [Документация BGE-M3](https://bge-model.com/bge/bge_m3.html)\n"
+    "- [Исследование с классификацией ошибок MAST](https://arxiv.org/abs/2503.13657)",
+])
+files["ABBREVIATIONS.md"] = "\n\n".join(reference) + "\n"
 # Introductory lessons have their own progress and do not shift chapter IDs.
 aliases = json.loads((content / "aliases.json").read_text(encoding="utf-8"))
 assert len(gloss) == len(aliases) and set(aliases) == {t for n, t, d in gloss}
 flat = [a.lower() for group in aliases.values() for a in group]
 assert len(flat) == len(set(flat)) and all(flat)
+assert all(code in aliases[title] for title, (code, _) in abbreviations.items())
 intro = json.loads((content / "intro-tests.json").read_text(encoding="utf-8"))
 sections = (content / "intro.md").read_text(encoding="utf-8").strip().split("\n@@@\n")
 assert len(sections) == len(intro) == 6
@@ -210,17 +236,17 @@ extras = [
     [
         "Hugging Face · AI Agents Course",
         "https://huggingface.co/learn/agents-course/en/unit0/introduction",
-        "Unit 1 о цикле агента и Unit 3 о поиске по документам. Сопоставьте с вашей лабораторной.",
+        "В разделах 1 и 3 сравните цикл агента и поиск по документам с подбором тарифа и проверкой купонов у брокера.",
     ],
     [
         "Уэс Маккинни · Python for Data Analysis, 3-е издание",
         "https://wesmckinney.com/book/",
-        "Открытая книга автора. Для глав 4–6 изучите очистку данных, группировку и временные ряды. Попробуйте повторить расчёт средствами pandas.",
+        "Для глав 4–6 изучите очистку данных, группировку и временные ряды. Повторите расчёт комиссий по активным счетам с помощью pandas.",
     ],
     [
         "Qdrant Academy · Essentials",
         "https://qdrant.tech/course/essentials/",
-        "После главы 8 изучите Day 3 о гибридном поиске. Как поменяется эксперимент при переходе к векторной базе?",
+        "После главы 8 изучите Day 3 о гибридном поиске. Как проверить качество поиска по условиям выпусков при переходе к векторной базе?",
     ],
     [
         "DataTalks.Club · LLM Zoomcamp",
@@ -367,6 +393,7 @@ body = (web / "index.tpl").read_text(encoding="utf-8")
 data = dict(
     ch=C,
     aliases=aliases,
+    abbreviations=abbreviations,
     intro=intro,
     chatSteps=chat_steps,
     extras=extras,
