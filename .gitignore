@@ -1,0 +1,30 @@
+# Зависимости и временные файлы
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+build/
+*.log
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Локальные данные учащегося
+local/
+.env
+.env.*
+AI_progress*.json
+AI_notes*.md
+*.jsonl
+*.sqlite*
+*.db
+*.pem
+*.key
+
+# В репозиторий входят только две готовые сборки
+/output/*
+!/output/AI_Data_Lab.html
+!/output/AI_Data_Lab.zip
