@@ -4,7 +4,7 @@ const number=(id,l,v)=>`<label class="row">${l}<input type="number" id="${id}" m
 function widget(n){
  let a;
  switch(n){
- case 1:a=['Сверьте шесть меток','Введите только подряд идущие метки Д, Н и ? из вашей разметки или ответа модели. Цитаты нужно проверить отдельно.',`<div class="line"><input type="text" id="facts" aria-label="Шесть меток" placeholder="Например, ДН????" maxlength="24"><button class="btn" onclick="calculate(1)">Проверить</button></div>`];break;
+ case 1:a=['Сверьте шесть меток по заявке Б-17','Введите только подряд идущие метки Д, Н и ? из вашей разметки или ответа модели. Цитаты нужно проверить отдельно.',`<div class="line"><input type="text" id="facts" aria-label="Шесть меток" placeholder="Например, ДН????" maxlength="24"><button class="btn" onclick="calculate(1)">Проверить</button></div>`];break;
  case 2:a=['Какая ошибка обходится дороже?','Измените числа верных тревог TP, ложных тревог FP и пропущенных событий FN. За каждую ложную тревогу начисляется единица штрафа.',`<div class="line">${number('tp','TP',2)}${number('fp','FP',4)}${number('fn','FN',1)}</div><br>${rng('Штраф за пропуск',5,1,20)}`];break;
  case 3:a=['Форма и смысл заявки A',esc(data.files['basics/reservation_A.txt']),'Проверьте черновик. Затем исправьте его и повторите проверку.<textarea aria-label="Черновик JSON" id="jsonDemo">'+esc(data.files['basics/bad.json'])+'</textarea><button class="btn" onclick="calculate(3)">Проверить JSON</button>'];break;
  case 4:a=['Что, если изменить состав маршрутов?','Для обеих смен задайте одинаковую долю лёгких маршрутов. Сравните с фактическими результатами A 66% и B 74%.',rng('Доля лёгких маршрутов',50)+'<div id="compare"></div>'];break;
@@ -31,7 +31,7 @@ function calculate(n){
  let x=+$('#s1')?.value,y=+$('#s2')?.value,r='',f=v=>Number(v.toFixed(3)).toLocaleString('ru-RU'),bar=(label,w,color='var(--accent)')=>`<div class="small">${label} · ${f(w)}%</div><div class="rail"><div style="width:${w}%;background:${color}"></div></div>`;
  switch(n){
  case 1:{let s=$('#facts').value.toUpperCase().replace(/[,\s]/g,''),wrong=[...'ДН?Д?Н'].map((a,i)=>a===s[i]?null:i+1).filter(Boolean);
- r=!/^[ДН?]{6}$/.test(s)?'Нужны шесть меток кириллицей. Используйте Д, Н и ?.':wrong.length?'Совпало '+(6-wrong.length)+' из 6. Проверьте пункты '+wrong.join(', ')+'.':'Все шесть меток верны. Проверьте обоснование пункта 4.';break}
+ r=!/^[ДН?]{6}$/.test(s)?'Нужны шесть меток кириллицей. Используйте Д, Н и ?.':wrong.length?'Совпало '+(6-wrong.length)+' из 6. Проверьте пункты '+wrong.join(', ')+'.':'Все шесть меток верны. Проверьте, какой объём взят за 100% в пункте 4 и на чём основан вывод о комиссии в пункте 5.';break}
  case 2:{let [t,p,m]=['tp','fp','fn'].map(s=>$('#'+s).valueAsNumber);
  r=[t,p,m].every(i=>Number.isInteger(i)&&i>=0&&i<=9999)?`F1 = ${f(2*t/(2*t+p+m||1))}. Штраф за пропуск ${x}. Общие потери ${p+x*m}. При нулевом знаменателе здесь F1 принят за 0.`:'Введите неотрицательные целые числа до 9999.';break}
  case 3:{try{const raw=$('#jsonDemo').value;let o=JSON.parse(raw),v=JSON.parse(data.files['basics/expected_A.json']);

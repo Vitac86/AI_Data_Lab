@@ -1,6 +1,6 @@
 """Verify the archive, student kit, and CLI examples without external services."""
 
-import ast, json, subprocess, sys, tempfile, zipfile
+import ast, json, re, subprocess, sys, tempfile, zipfile
 from pathlib import Path
 
 base = Path(__file__).resolve().parents[1]
@@ -52,9 +52,32 @@ def call(*args, code=0):
     return proc.stdout
 
 
+def verify_first_lab():
+    content = base / "content"
+    source = json.loads(
+        (content / "basics_chapters.json").read_text(encoding="utf-8")
+    )[0]
+    problem = json.loads((content / "problems.json").read_text(encoding="utf-8"))[0]
+    prompt = (P / "basics/facts_A.txt").read_text(encoding="utf-8").strip()
+    rule = (P / "basics/rule_B.txt").read_text(encoding="utf-8").strip()
+    page = (P / "AI_Data_Lab.html").read_text(encoding="utf-8")
+    payload = json.loads(page.split('id="payload">', 1)[1].split("</script>", 1)[0])
+    rendered = payload["ch"][0]
+    assert prompt and rule
+    for chapter in (source, C[0], rendered):
+        assert chapter["id"] == 1 and chapter["prompt"].strip() == prompt
+    assert rule in source["lab"] and rule in C[0]["lab"]
+    assert C[0]["problem"] == rendered["problem"] == problem
+    assert source["answer"] == C[0]["answer"]
+    key = re.findall(r"^(\d+)\. \*\*([ДН?])\*\*\.", source["answer"], re.MULTILINE)
+    assert [int(i) for i, _ in key] == list(range(1, 7)), key
+    score = call("basics/lab.py", "facts", "".join(label for _, label in key))
+    assert "Совпало 6 из 6." in score, score
+
+
+verify_first_lab()
 print(call("check.py"))
 for args in [
-    ["basics/lab.py", "facts", "ДН?Д?Н"],
     ["basics/lab.py", "prompt", "holdout", "A"],
     ["basics/lab.py", "check", "A", "basics/expected_A.json"],
     ["data_labs/orders.py", "--verify", "--file", "data_labs/solution.sql"],

@@ -71,7 +71,7 @@ def check_facts(labels):
         raise ValueError('Введите шесть меток Д, Н, ? кириллицей в кавычках.')
     missed = [i for i, (x, y) in enumerate(zip(answer, 'ДН?Д?Н'), 1) if x != y]
     print('Совпало', 6 - len(missed), 'из 6. Проверьте пункты', missed or '—')
-    print('Пояснения, ссылки на заметки и вычисления проверьте отдельно.')
+    print('Пояснения, ссылки на документы и вычисления проверьте отдельно.')
 
 
 def score(pred, split):
