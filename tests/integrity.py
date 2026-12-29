@@ -43,6 +43,7 @@ with zipfile.ZipFile(out / "AI_Data_Lab.zip") as ar:
     P = Path(work.name) / "Проверка курса/AI_Data_Lab"
     C = json.loads((P / "library/chapters.json").read_text(encoding="utf-8"))
     assert len(C) == 12
+    assert len({study["title"] for c in C for study in c["studies"]}) == 24
     page = (P / "AI_Data_Lab.html").read_text(encoding="utf-8")
     payload = json.loads(page.split('id="payload">', 1)[1].split("</script>", 1)[0])
     introduction = (P / "library/00-intro.md").read_text(encoding="utf-8")
@@ -53,7 +54,7 @@ with zipfile.ZipFile(out / "AI_Data_Lab.zip") as ar:
         for question, options, correct, reason in lesson["quiz"]:
             assert question in introduction and reason in introduction
             assert len(set(options)) == 3 and 0 <= correct < len(options)
-    assert len(payload["aliases"]) == len(payload["gloss"]) >= 108
+    assert len(payload["aliases"]) == len(payload["gloss"]) >= 242
     assert all(payload["aliases"][t] and d for _, t, d in payload["gloss"])
     guide = (P / "ABBREVIATIONS.md").read_text(encoding="utf-8")
     assert guide == payload["files"]["ABBREVIATIONS.md"]
@@ -85,6 +86,14 @@ with zipfile.ZipFile(out / "AI_Data_Lab.zip") as ar:
     for c in C:
         print(c["id"], c["seminarTitle"])
         doc = (P / f"library/{c['id']:02}.md").read_text(encoding="utf-8")
+        assert len(c["studies"]) == 2 and 1 <= c["readFrom"] <= len(c["refs"])
+        for task in c["studies"]:
+            assert all(
+                task[k] and task[k] in doc for k in ("task", "solution", "title")
+            )
+        assert [x["title"] for x in c["studies"]] == [
+            x["title"] for x in payload["ch"][c["id"] - 1]["studies"]
+        ]
         assert (
             c["seminar"] in doc
             and all(c["practice"][k] in doc for k in ("heading", "task", "solution"))
@@ -262,6 +271,7 @@ for args in [
     ["data_labs/database.py", "--init"],
     ["data_labs/database.py", "--order", "LK-1042"],
     ["data_labs/database.py", "--file", "data_labs/solution.sql"],
+    ["data_labs/fit.py", "--steps", "1"],
     ["data_labs/market.py", "--date", "2025-04-01", "--url"],
     ["agents/agent.py", "--case", "withdrawal"],
     ["agents/workflow.py"],

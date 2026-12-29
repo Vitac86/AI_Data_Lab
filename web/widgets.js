@@ -55,6 +55,7 @@ function wireAgent(){
   if(seen.has(tool)){result.textContent='Повтор отклонён. Что ещё предстоит проверить?';return}
   seen.add(tool)
   const item=document.createElement('li')
+  item.dataset.tool=tool
   item.textContent=key+' · '+facts[tool][1];log.append(item)
   run.disabled=seen.size===required.length
   result.textContent=!run.disabled?'Получена часть сведений. Какой источник нужен для проверки?':
@@ -63,6 +64,19 @@ function wireAgent(){
    'Осталось списать 4 000 ₽. Сведения о зачислении в банк отсутствуют.'
  }
  question.addEventListener('change',reset);$('#agentReset').onclick=reset;run.onclick=step;reset()
+ const draft=workDrafts.get('c10/lab')?.agent
+ if(draft){
+  // Replay only this offline exercise's accepted steps to restore prerequisites.
+  question.value=draft.question
+  for(const tool of draft.steps){
+   $('#agentTool').value=tool
+   $('#agentKey').value=facts[tool][0]
+   step()
+  }
+  $('#agentTool').value=draft.tool
+  $('#agentKey').value=draft.key
+  result.textContent=draft.feedback
+ }
 }
 function wire(n){if(n===10)return wireAgent();if(![1,3].includes(n)){document.querySelector('.work').addEventListener('input',()=>calculate(n));calculate(n)}}
 function retrieve(q,k){

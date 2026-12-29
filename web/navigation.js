@@ -2,9 +2,10 @@
 const activities = {read:'Лекция',lab:'Практикум',quiz:'Тест',task:'Задача'}
 const narrow = matchMedia('(max-width:920px)')
 const sectionFor = n=>Math.floor((n-1)/3)
-const isStudy = path=>typeof path==='string'&&/^(?:intro\/[1-6]|c(?:[1-9]|1[0-2])\/(?:read|lab|quiz|task)|project)$/.test(path)
-const questionDone = (n,k)=>k==='task'?taskDone(n):k==='quiz'?status(n)===3:state.items[n][k]
-const activeStudy = ()=>cur && Object.hasOwn(activities,tab)?'c'+cur+'/'+tab:
+const isStudy = path=>typeof path==='string'&&/^(?:intro\/[1-6]|c(?:[1-9]|1[0-2])\/(?:read|lab|quiz|task|studies)|project)$/.test(path)
+const questionDone = (n,k)=>k==='studies'?studyCount(n)===2:k==='task'?taskDone(n):k==='quiz'?status(n)===3:state.items[n][k]
+const activityName=k=>k==='studies'?'Исследования':activities[k]
+const activeStudy = ()=>cur && (tab==='studies'||Object.hasOwn(activities,tab))?'c'+cur+'/'+tab:
   mode==='intro'?'intro/'+state.intro.last:mode==='project'?'project':''
 function firstStep(n){
   const k=Object.keys(activities).find(k=>!questionDone(n,k))
@@ -33,7 +34,7 @@ function studyLabel(path){
   if(path==='project')return 'Итоговый проект'
   if(path.startsWith('intro/'))return 'Введение · Урок '+path.slice(-1)
   const [chapter,k]=path.split('/')
-  return 'Глава '+num(+chapter.slice(1))+' · '+activities[k]
+  return 'Глава '+num(+chapter.slice(1))+' · '+activityName(k)
 }
 function studyLink(back=false){
   const to=back&&state.study?state.study:nextStudy()
@@ -133,7 +134,7 @@ function sidebar(){
     </div>`
   }).join('')
   $('#side').innerHTML=`<div class="brand">
-    <a class="row brand" href="#home"><svg class="logo" aria-hidden="true" fill="none" viewBox="0 0 40 40"><path fill="currentColor" d="M1 6Q10 5 18 12V36Q11 29 1 30Z M39 6Q30 5 22 12V36Q29 29 39 30Z"/><path d="M6 23V13m5 12V15m5 13v-9M26 26l4-8 5-4" stroke="var(--side)" stroke-width="1.6"/></svg><span>Практикум<small>ИИ и анализ данных</small></span></a>
+    <a class="row brand" href="#home"><svg class="logo" aria-hidden="true" fill="none" viewBox="0 0 40 40"><path fill="currentColor" d="M1 6Q10 5 18 12V36Q11 29 1 30Z M39 6Q30 5 22 12V36Q29 29 39 30Z"/><path d="M6 23V13m5 12V15m5 13v-9M26 26l4-8 5-4" stroke="var(--side)" stroke-width="1.6"/></svg><span>Учебник<small>ИИ и анализ данных</small></span></a>
     <button aria-label="Закрыть меню" class="icon mobile" onclick="closeNav()">${I('close')}</button>
   </div>
   <nav aria-label="Навигация по курсу">
@@ -163,7 +164,7 @@ function header(){
   const name=cur?'Глава '+num(cur):labels[mode]
   const menu=narrow.matches?'Меню':state.reading?'Показать меню':'Скрыть меню'
   const section=cur?`<span class="unitName">${titles[sectionFor(cur)]}</span>${I('chev')}`:''
-  document.title=(cur?active.title+' · '+(activities[tab]|| (tab==='refs'?'Литература':'Файлы')):mode==='chat'?'ChatGPT без API':name)+' · ИИ и анализ данных'
+  document.title=(cur?active.title+' · '+(activityName(tab)|| (tab==='refs'?'Литература':'Файлы')):mode==='chat'?'ChatGPT без API':name)+' · ИИ и анализ данных'
   $('#bar').innerHTML=`<div class="row crumb">
     <button class="icon" aria-label="${menu}" title="${menu}" id="burger" aria-controls="side" aria-expanded="${!narrow.matches&&!state.reading}" onclick="openNav()">${I(narrow.matches?'menu':'panel')}</button>
     <a href="#home">Учебник</a>${I('chev')}${section}<span>${name}</span></div>
@@ -177,14 +178,25 @@ function keepPlace(){
   if(!path)return
   const expanded=$$('main details').map((el,i)=>el.open?i:-1).filter(i=>i>=0)
   readingPlaces.set(path,{y:window.scrollY,expanded})
+  if(path==='c4/read')workDrafts.set(path,{fit:[$('#fitSteps').value,$('#fitRate').value,$('#fitCut').value]})
   if(!path.endsWith('/lab'))return
+  if(path==='c10/lab'){
+    workDrafts.set(path,{agent:{
+      question:$('#agentCase').value,tool:$('#agentTool').value,key:$('#agentKey').value,
+      steps:$$('#agentTrace li').map(el=>el.dataset.tool),feedback:$('#result').textContent
+    }})
+    return
+  }
   const controls=$$('.work input,.work textarea').map(el=>[el.id,el.type==='checkbox'?el.checked:el.value])
   workDrafts.set(path,{controls,checked:!!$('#result').textContent})
 }
 function restorePlace(path,comingBack){
   $('#content').dataset.study=path
   const saved=readingPlaces.get(path),draft=workDrafts.get(path)
-  if(draft){
+  if(draft?.fit){
+    ;[$('#fitSteps').value,$('#fitRate').value,$('#fitCut').value]=draft.fit
+    showFit()
+  }else if(draft?.controls){
     for(const [id,value] of draft.controls){
       const control=document.getElementById(id)
       if(!control)continue

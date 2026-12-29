@@ -15,7 +15,7 @@ MENU = {
         (
             ("Проверить установку и выполнить тесты", "check.py"),
             ("Личный кабинет (ЛК)", "cabinet"),
-            ("Базы данных · SQLite и SQL Server", "sql"),
+            ("Данные · SQLite, SQL Server и обучение модели", "sql"),
             ("Мосбиржа · ставки риска USDRUBF", "market"),
             ("RAG · поиск и ответ по документам QUIK", "rag"),
             ("Агенты брокерской поддержки", "agents"),
@@ -53,6 +53,7 @@ MENU = {
                 "SQL Server · найти одну заявку в представлении",
                 "data_labs/database.py --sqlserver --lookup",
             ),
+            ("Обучить модель на счетах поставщиков", "data_labs/fit.py"),
         ),
     ),
     "market": (

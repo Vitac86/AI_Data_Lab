@@ -17,6 +17,7 @@ for path in (
     "basics/test_cabinet.py",
     "data_labs/test_usdrubf.py",
     "data_labs/check.py",
+    "data_labs/test_fit.py",
     "rag/test_lab.py",
     "rag/test_live.py",
     "agents/test_labs.py",

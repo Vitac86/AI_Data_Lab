@@ -139,6 +139,11 @@ problems = json.loads((content / "problems.json").read_text(encoding="utf-8"))
 assert len(problems) == len(C)
 for c, v in zip(C, problems):
     c["problem"] = v
+    assert all(c[k].strip() for k in ("question", "bridge", "case", "reading", "synthesis"))
+    assert 1 <= c["readFrom"] <= len(c["refs"])
+    assert len(c["studies"]) == 2 and all(
+        all(s[k].strip() for k in ("title", "task", "solution")) for s in c["studies"]
+    )
     assert len(set(r["url"] for r in c["refs"])) == len(c["refs"])
 for c in C:
     assert len(c["problem"]["fields"]) == 2 and len(c["problem"]["criteria"]) == 3
@@ -284,14 +289,25 @@ def solutionmd(p):
     )
 
 
+def studies_md(c):
+    return "\n\n## Исследования\n\n" + "\n\n".join(
+        f"### {i}. {item['title']}\n\n{item['task']}\n\n**Разбор после самостоятельной работы**\n\n{item['solution']}"
+        for i, item in enumerate(c["studies"], 1)
+    )
+
+
 def markdown(c):
     return (
         f"# {c['id']:02} · {c['title']}\n\n"
-        + c["intro"]
+        + c["question"]
+        + "\n\n" + c["bridge"]
+        + "\n\n**Предметный пример.** " + c["case"]
+        + "\n\n" + c["intro"]
         + "\n\n## Результаты\n\n"
         + "".join("- " + g + "\n" for g in c["goals"])
         + "\n"
         + c["theory"]
+        + "\n\n## Выводы главы\n\n" + c["synthesis"]
         + "\n\n## Семинар · "
         + c["seminarTitle"]
         + "\n\n"
@@ -312,6 +328,7 @@ def markdown(c):
         + c["practice"]["task"]
         + "\n\n### Для сверки после попытки\n\n"
         + c["practice"]["solution"]
+        + studies_md(c)
         + "\n\n## Самопроверка\n\n"
         + "".join(
             f"**{q['q']}**\n\n"
@@ -323,7 +340,8 @@ def markdown(c):
         + "## Ключ к тесту\n\n"
         + "".join(f"- {q['options'][q['correct']]}. {q['why']}\n" for q in c["quiz"])
         + solutionmd(c["problem"])
-        + "\n## Источники\n\n"
+        + "\n## Источники\n\n" + c["reading"]
+        + f" Начните с источника [{c['readFrom']}].\n\n"
         + "".join(
             f"{i}. [{r['title']}]({r['url']}) — {r['note']}\n"
             for i, r in enumerate(c["refs"], 1)
@@ -357,6 +375,7 @@ parts = [
     for c in C
     for k in ["theory", "lab", "hint", "answer", "transfer", "seminar"]
 ]
+parts.extend((item, k) for c in C for item in c["studies"] for k in ("task", "solution"))
 mdfiles = {k: v for k, v in files.items() if k.endswith(".md")}
 parts.extend((mdfiles, k) for k in mdfiles)
 parts.extend((lesson, k) for lesson in intro for k in ("before", "after"))
@@ -386,6 +405,9 @@ def citations(c, s):
 for c in C:
     for k in ["theory", "seminar", "lab", "hint", "answer", "transfer"]:
         c[k] = citations(c, c[k])
+    for item in c["studies"]:
+        for k in ("task", "solution"):
+            item[k] = citations(c, item[k])
     assert all(
         f">[{i}]</a>" in c["theory"] + c["seminar"]
         for i in range(1, len(c["refs"]) + 1)
@@ -420,6 +442,8 @@ script = (
             "guide.js",
             "widgets.js",
             "academic.js",
+            "research.js",
+            "fit.js",
             "matrix.js",
             "intro.js",
             "terms.js",
@@ -429,7 +453,7 @@ script = (
 )
 styles = "\n".join(
     (web / name).read_text(encoding="utf-8")
-    for name in ("style.css", "matrix.css", "intro.css", "navigation.css")
+    for name in ("style.css", "matrix.css", "intro.css", "navigation.css", "research.css")
 )
 page = (
     body.replace("@CSS@", fonts() + styles)

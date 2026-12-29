@@ -3,7 +3,7 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>ИИ и анализ данных · Практикум</title>
+<title>ИИ и анализ данных · Учебник</title>
 <style>@CSS@</style></head>
 <body><a id="skip" href="#content" onclick="event.preventDefault();document.querySelector('main').focus()">К содержанию</a>
 <div id="veil" onclick="closeNav()"></div>

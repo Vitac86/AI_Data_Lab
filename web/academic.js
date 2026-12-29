@@ -35,7 +35,7 @@ function task(c){
  <label>Ход решения<textarea maxlength="5500" id="proof" placeholder="Формула, подстановка, предпосылки, вывод и контрпример…" oninput="editTask(2,this.value)">${esc(t.proof)}</textarea></label>
  <div class="line"><button class="btn" id="evaluate" onclick="evaluateTask()">Сверить решение ${I('arrow')}</button><span class="small" role="status" id="taskmsg"></span></div></div>
  <div id="analysis" aria-live="polite">${taskReport(n)}</div>
- <div class="end"><a href="#c${n}/quiz">К тесту</a><a class="btn alt" href="#${n===12?'project':'c'+(n+1)}">${n===12?'Итоговый проект':'Следующая глава'} ${I('arrow')}</a></div>${memo(n)}</section>`
+ <div class="end"><a href="#c${n}/quiz">К тесту</a><a href="#c${n}/studies">К исследованиям</a><a class="btn alt" href="#${n===12?'project':'c'+(n+1)}">${n===12?'Итоговый проект':'Следующая глава'} ${I('arrow')}</a></div>${memo(n)}</section>`
 }
 function editTask(i,v){
  let t=state.tasks[cur-1];if(i<2)t.values[i]=v;else t.proof=v

@@ -43,6 +43,8 @@ data_labs/broker.sql
 data_labs/candidate.sql
 data_labs/check.py
 data_labs/database.py
+data_labs/fit.py
+data_labs/invoices.csv
 data_labs/iss.py
 data_labs/iss_root.txt
 data_labs/market.py
@@ -50,6 +52,7 @@ data_labs/rights_after.csv
 data_labs/rights_before.csv
 data_labs/solution.sql
 data_labs/synthetic_iss.json
+data_labs/test_fit.py
 data_labs/test_usdrubf.py
 data_labs/usdrubf.json
 data_labs/usdrubf.py

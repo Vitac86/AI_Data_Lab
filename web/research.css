@@ -1,0 +1,75 @@
+.studyBlock,.refTarget,.studyJournal details,.fitLab{scroll-margin-top:85px}
+.caseTitle,.studyBlock h2{font:400 1.8rem/1.26 Book,Georgia,serif;letter-spacing:-.02em;margin:10px 0 15px}
+.chapterSummary .line,.readingPlan button{font-size:14px}
+.chapterSummary .line{gap:20px}
+.chapter .end{flex-wrap:wrap}
+.chapterTabs a{gap:3px}
+.chapterTabs{column-gap:clamp(12px,1.64vw,24px)}
+.studyBlock{padding:21px 0 43px;border-top:1px solid var(--line)}
+.studyJournal,.fitLab{padding:22px;border-radius:12px;background:var(--side);margin-top:22px}
+.studyJournal label[for]{font-size:15px;font-weight:700}
+.studyJournal textarea{display:block;width:100%;margin:7px 0;min-height:108px;line-height:1.55}
+.studyJournal details{margin:18px 0}
+.studyJournal [hidden]{display:none}
+.studyJournal .step{margin-top:16px}
+.studyJournal p.small{margin:5px 0 15px}
+#researchLog {margin:20px 0}
+.researchRow{display:flex;justify-content:space-between;align-items:baseline;gap:12px;text-decoration:none;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.researchRow:hover{text-decoration:underline}
+.fitLab{--validation:#9a4716;margin:26px 0;font:15px/1.6 Sans,Arial,sans-serif}
+[data-theme=night] .fitLab{--validation:#ffc395}
+.fitLab h3{margin:8px 0 12px;font:400 1.55rem/1.25 Book,Georgia,serif}
+.fitLab input[type=range]{width:100%;margin:10px 0;padding:0;display:block}
+.fitLab label{font-size:14px;min-width:0}
+.fitLegend,.fitParams,#fitProbs{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.fitLegend{justify-content:center;gap:8px 22px;font-size:14px;font-variant-numeric:tabular-nums}
+.fitLegend span:first-child{color:var(--accent)}
+.fitLegend span:last-child{color:var(--validation)}
+.fitLegend span:before{content:'';display:inline-block;width:23px;border-top:3px solid;margin:0 6px 4px 0}
+.fitLegend span:last-child:before{border-top-style:dashed}
+.fitParams{margin:14px 0 4px;gap:14px}
+.fitParams label{flex:1}
+.fitParams label b{display:block;color:var(--accent);font-size:17px;font-variant-numeric:tabular-nums}
+#lossPlot{max-width:570px;margin:auto}
+#lossPlot svg{width:100%;display:block}
+#fitProbs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;font-size:14px}
+.fitCell{background:var(--paper);color:var(--soft);border:1px solid var(--line);border-radius:8px;text-align:center;padding:9px 0}
+.fitCell.signal{color:var(--accent);background:var(--wash);border-color:var(--accent)}
+.fitCell>*{display:block}
+.fitCell b{font-size:17px;font-variant-numeric:tabular-nums}
+#fitWeights{font-variant-numeric:tabular-nums;font-weight:bold;white-space:pre-wrap}
+.fitLab details{margin:20px 0 0}
+.fitLab .fil{max-width:100%;word-break:break-word}
+.fitLab .btn:disabled{opacity:.55;cursor:default}
+@media(max-width:1020px) and (min-width:921px){
+ .chapterTabs{column-gap:14px}
+ .chapterTabs a,.chapterTabs a.material{font-size:13px}
+}
+@media(max-width:690px){
+ .chapterTabs{grid-template-columns:repeat(12,minmax(0,1fr));column-gap:0}
+ .chapterTabs a:not(.material){grid-column:span 3}
+ .chapterTabs a.material:nth-child(n+5){grid-column:span 4;margin-left:0}
+ .studyJournal,.fitLab{padding:15px}
+ .fitLegend{font-size:13px}
+ .caseTitle,.studyBlock h2{font-size:1.5rem}
+ .fitParams label{font-size:13px}
+ .fitLab .btn{padding:8px 12px}
+ .fitCell b{font-size:14px}
+ .fitCell{font-size:12px}
+ .fitLab details{padding:12px}
+ #fitProbs{gap:4px}
+}
+@media(max-width:425px){
+ .chapterTabs a.material:nth-child(n+5){font-size:12px}
+ .chapterTabs a.material .ico{display:none}
+ .chapterTabs a:not(.material){font-size:12px}
+ .chapterTabs a:nth-child(1){grid-column:span 3}
+ .chapterTabs a:nth-child(2){grid-column:span 4}
+ .chapterTabs a:nth-child(3){grid-column:span 2}
+ .fitLab .line{gap:6px}
+ .fitLab .btn{font-size:12px;padding:8px}
+ .fitCell{font-size:11px}
+ .fitCell b{font-size:12px}
+ .fitParams{gap:8px}
+}
+@media print{.fitLab,.studyJournal{border:1px solid #bbb;break-inside:avoid}.fitLab .line,.fitParams{display:none}}

@@ -385,6 +385,11 @@ with sync_playwright() as pw:
     page.select_option("#agentCase", "access")
     step("permissions", "Обзор", "Сначала")
     step("ticket", "Z-42", "часть сведений")
+    go("c10/studies")
+    go("c10/lab")
+    test(
+        "$('#agentCase').value==='access' && $('#agentTrace').children.length===1 && $('#agentTool').value==='ticket'"
+    )
     step("permissions", "Обзор", "нельзя")
     page.click("#agentReset")
     test("!$('#agentRun').disabled && !$('#agentTrace').children.length")
@@ -439,7 +444,7 @@ with sync_playwright() as pw:
     page.evaluate("state=fresh();save();route()")
     page.on("dialog", lambda d: d.accept())
     old = json.loads(Path("build/progress.json").read_text(encoding="utf-8"))
-    del old["intro"], old["tips"], old["study"], old["reading"]
+    del old["intro"], old["tips"], old["study"], old["reading"], old["studies"]
     page.locator("#importer").set_input_files(
         {
             "name": "progress-1.1.json",
@@ -490,6 +495,97 @@ with sync_playwright() as pw:
     go("books/terms")
     page.locator(".search").fill("аналогичного_слова_нет")
     test("!$('#missing').hidden")
+    # The same experiment runs in Python and in standalone HTML.
+    go("c4/read")
+    page.locator(".lectureTools .jumpbar button").first.click()
+    test(
+        "document.activeElement.id==='training' && $('#fitTrain').textContent==='0,6931'"
+    )
+    page.click("#fitAdvance")
+    test("$('#fitWeights').textContent.includes('0,4000')")
+    sys.path.insert(0, str(Path("kit").resolve()))
+    from data_labs.fit import result as fit_result
+
+    for args in [
+        (0, 1, 0.5),
+        (1, 1, 0.5),
+        (10, 1, 0.5),
+        (20, 0.2, 0.3),
+        (100, 2, 0.8),
+        (17, 0.1, 0),
+        (23, 1.5, 1),
+    ]:
+        measured = page.evaluate("a=>fitInvoices(...a)", list(args))
+        assert all(
+            abs(measured[key] - value) < 1e-10
+            for key, value in fit_result(*args).items()
+        )
+    page.locator("#fitSteps").fill("10")
+    test(
+        "$('#fitTrain').textContent==='0,5148' && $('#fitVal').textContent==='0,8085' && $('#fitVerdict').textContent.includes('= 8.')"
+    )
+    page.locator("#fitCut").fill("100")
+    test(
+        "$('#fitVerdict').textContent.includes('= 20.') && $('#fitTrain').textContent==='0,5148'"
+    )
+    go("c4/refs")
+    page.locator(".readingPlan button").click()
+    test("document.activeElement.id==='ref8'")
+    go("c4/read")
+    test(
+        "$('#fitSteps').value==='10' && $('#fitCut').value==='100' && $('#fitVerdict').textContent.includes('= 20.')"
+    )
+
+    # Optional investigations retain the first answer and don't change grades.
+    previous_steps = page.evaluate("stepCount()")
+    go("c4/studies")
+    test("!studyTotal() && $('#keyStudy0').hidden && $('#markStudy0').disabled")
+    page.click("#snapshot0")
+    test("$('#keyStudy0').hidden && document.activeElement.id==='draft0'")
+    page.fill("#draft0", "Мой первый расчёт <img src=x>")
+    page.click("#snapshot0")
+    test("$('#keyStudy0').open && !$('#prior0 img') && $('#markStudy0').disabled")
+    page.fill("#reflection0", "Нужна новая выборка")
+    page.check("#markStudy0")
+    test("studyTotal()===1 && fullCount()===12")
+    assert previous_steps == page.evaluate("stepCount()")
+    page.fill("#draft0", "Исправлено")
+    test(
+        "!studyTotal() && state.studies[3][0].first.startsWith('Мой первый') && !$('#markStudy0').checked"
+    )
+    page.check("#markStudy0")
+    page.reload()
+    page.wait_for_selector("#draft0")
+    test(
+        "studyTotal()===1 && nextStudy()==='c4/studies' && $('#draft0').value==='Исправлено' && !$('#prior0 img')"
+    )
+    test(
+        "['Мой первый', 'Исправлено','Нужна новая'].every(s=>researchPaper(4).includes(s))"
+    )
+    test(
+        "normalize({...state,studies:undefined}).studies.flat().every(s=>!s.first&&!s.done) && normalize({...state,studies:undefined}).project"
+    )
+    test(
+        "(()=>{try{normalize({...state,studies:[{}]});return false}catch{return true}})()"
+    )
+    go("notes")
+    test("$('#researchLog summary').textContent.includes('1 из 24')")
+    with page.expect_download() as e:
+        page.evaluate("backup()")
+    e.value.save_as("build/research.json")
+    with page.expect_download() as e:
+        page.evaluate("saveNotes()")
+    e.value.save_as("build/research.md")
+    assert all(
+        term in Path("build/research.md").read_text(encoding="utf-8")
+        for term in ("Мой первый", "Исправлено", "Нужна новая")
+    )
+    page.evaluate("state=fresh();save();route()")
+    page.locator("#importer").set_input_files("build/research.json")
+    page.wait_for_function("studyTotal()===1 && fullCount()===12")
+    test(
+        "state.studies[3][0].first.startsWith('Мой первый') && state.studies[3][0].draft==='Исправлено'"
+    )
     for w in [1380, 390, 320]:
         page.set_viewport_size(dict(width=w, height=810))
         for section in [
@@ -508,7 +604,7 @@ with sync_playwright() as pw:
         ] + [
             "c" + str(i) + "/" + tab
             for i in range(1, 13)
-            for tab in ["read", "lab", "refs", "quiz", "task", "files"]
+            for tab in ["read", "lab", "refs", "quiz", "task", "studies", "files"]
         ]:
             go(section)
             test("$$('#side [aria-current=page]').length===1")
@@ -526,6 +622,13 @@ with sync_playwright() as pw:
                 )
                 test(
                     "$$('main article h2').length===$$('.contents button').length&&$$('.contents button').length>0"
+                )
+            if section.endswith("/studies"):
+                test(
+                    "$$('.studyBlock').length===2 && $$('.studyJournal textarea').length===4"
+                )
+                page.evaluate(
+                    "for(const el of $$('.studyBlock details')){el.hidden=false;el.open=true}"
                 )
             if section.endswith("/refs"):
                 test(

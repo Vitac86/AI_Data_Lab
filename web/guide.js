@@ -86,7 +86,7 @@ function setup(){
       <div class="ctas">${download()}${returnLink()}</div>`}
     <article class="prose">${freshDoc(plan?'SYLLABUS.md':'README.md')}</article>
     ${details("Практика на ПК · личный кабинет, база и биржа",freshDoc('CONNECTIONS.md'))}
-    ${details("Что изменилось в редакции 1.7",data.md['REVIEW.md'])}
+    ${details("Что изменилось в редакции 1.8",data.md['REVIEW.md'])}
     <div class="panel"><h3>Справка по разделам</h3>${showfiles(["ABBREVIATIONS.md","CONNECTIONS.md","CHAT.md","SYLLABUS.md","REVIEW.md",...libs.map(k=>k+"/README.md"),"agents/FIELD_NOTES.md","project/PROTOCOL.md"])}</div>
     <div class="end"><a href="#chat">ChatGPT без API</a>${studyLink(true)}</div></div>`
 }

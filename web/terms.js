@@ -16,7 +16,7 @@ function headingWithTerms(label){
 }
 function openShortcuts(){
   // Inspect study text only. Never include a student's notebooks or quiz answers.
-  const text=cur?plain([active.title,active.intro,active.theory,active.seminar,active.lab,
+  const text=cur?plain([active.title,active.case,active.bridge,active.synthesis,JSON.stringify(active.studies),active.intro,active.theory,active.seminar,active.lab,
     active.prompt,active.hint,active.answer,active.transfer,JSON.stringify(active.quiz),
     JSON.stringify(active.problem),data.chatSteps[cur-1],...active.refs.map(r=>r.note)].join(' ')):
     $$('main .learnText,main .guide article,main article.prose,main .c-head').map(e=>e.textContent).join(' ')
@@ -85,7 +85,8 @@ function annotateTerms(scopes){
   if(!state.tips)return
   const targets=scopes??(
     mode==='intro'?['.learnText','#introCheck .test']:
-    cur&&tab==='read'?['main article.prose','main article.prose + details .prose']:
+    cur&&tab==='read'?['main article.prose','.summaryProse','main article.prose + details .prose']:
+    cur&&tab==='studies'?['.studyBlock > .prose','.studyJournal details[id] .prose']:
     cur&&tab==='lab'?['main article.prose','main details .prose:not(.prose .prose)','main .tint .prose']:
     cur&&tab==='task'?['.exercise > .prose','#analysis .prose']:
     cur&&tab==='quiz'?['#quiz .test']:
